@@ -7,12 +7,23 @@ function apiMediaUrl(value) {
   return `${API_BASE}${value.startsWith("/") ? value : `/${value}`}`;
 }
 
+/**
+ * AI captions are stored bilingual as "français / english"; the UI shows the
+ * French part. Returns "" when the photo has not been enriched.
+ */
+export function aiCaptionFr(photo) {
+  const value = String(photo?.ai_caption || "").trim();
+  return value.split(" / ")[0].trim();
+}
+
 function normalizePhotos(payload) {
   return {
     ...payload,
     results: (payload?.results || []).map((photo) => ({
       ...photo,
       url: apiMediaUrl(photo.url),
+      aiCaption: aiCaptionFr(photo),
+      aiTags: photo.ai_tags || [],
     })),
     images: (payload?.images || []).map((photo) => ({
       ...photo,
@@ -36,6 +47,9 @@ function normalizePhoto(photo) {
     library: photo.library_name,
     shooting: photo.shooting_name,
     description: photo.caption,
+    aiCaption: aiCaptionFr(photo),
+    aiTags: photo.ai_tags || [],
+    enrichmentStatus: photo.enrichment_status || null,
   };
 }
 

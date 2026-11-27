@@ -87,6 +87,7 @@ export default function TextSearchPage() {
           ...photo,
           caption:
             photo.caption ||
+            photo.aiCaption ||
             photo.original_filename ||
             "Image sans description",
           name: photo.original_filename || "Image",
@@ -172,9 +173,10 @@ export default function TextSearchPage() {
   }
 
   const vlmMode = searchMeta?.vlm_rerank?.mode;
+  const vlmLabel = searchMeta?.vlm_rerank?.provider === "gemini" ? "Gemini" : "VLM";
   const vlmSummary =
     vlmMode === "verified"
-      ? `VLM : ${searchMeta.vlm_rerank.accepted}/${searchMeta.vlm_rerank.reviewed} retenues`
+      ? `${vlmLabel} : ${searchMeta.vlm_rerank.accepted}/${searchMeta.vlm_rerank.reviewed} retenues`
       : vlmMode === "skipped_by_user"
         ? "VLM désactivé"
         : ["server_disabled", "unavailable", "disabled"].includes(vlmMode)

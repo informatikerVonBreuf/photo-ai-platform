@@ -83,6 +83,7 @@ export default function ImageSearchPage() {
           ...photo,
           caption:
             photo.caption ||
+            photo.aiCaption ||
             photo.original_filename ||
             "Image similaire",
         }))
