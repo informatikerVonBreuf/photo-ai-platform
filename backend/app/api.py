@@ -28,6 +28,7 @@ from .retrieval import (
     filter_by_score_margin,
     reciprocal_rank_fusion,
 )
+from .cloud_vlm import GeminiVlmJudgeClient
 from .vlm import LocalVlmJudgeClient, VlmCandidate
 
 
@@ -227,7 +228,16 @@ async def readiness(request: Request) -> JSONResponse:
         "redis": await tcp_check(settings.redis_url, 6379),
         "minio": await tcp_check(settings.minio_url, 9000),
     }
-    if settings.vlm_enabled:
+    if settings.cloud_vlm_judge_enabled:
+        # Never call the provider from a health probe: it would send traffic
+        # (and spend quota) every few seconds.
+        checks["vlm"] = {
+            "ok": True,
+            "probed": False,
+            "provider": settings.vlm_judge_provider,
+            "required": False,
+        }
+    elif settings.vlm_enabled:
         vlm_check = await http_health_check(settings.model_server_url)
         # Search is deliberately fail-open: an unavailable judge must not
         # prevent the API, uploads, lexical retrieval, or the frontend from
@@ -283,20 +293,7 @@ async def privacy_status(request: Request) -> dict[str, object]:
         "embedding": settings.embedding_service_url,
         "vlm": settings.model_server_url,
     }
-    cloud_roles = []
-    if settings.enrichment_enabled:
-        cloud_roles.append(
-            {
-                "role": "enrichment",
-                "provider": settings.enrichment_provider,
-                "model": settings.gemini_model,
-                "host": endpoint_host(settings.gemini_base_url),
-                "data_sent": (
-                    f"image JPEG <= {settings.enrichment_image_max_side}px "
-                    "re-encoded without EXIF/GPS, fixed instruction prompt"
-                ),
-            }
-        )
+    cloud_roles = settings.cloud_roles()
     return {
         "external_network_allowed": settings.external_network_allowed,
         "offline_required": settings.offline_required,
@@ -1209,13 +1206,16 @@ async def apply_vlm_rerank(
     results: list[dict[str, Any]],
     *,
     query: str,
-    judge: LocalVlmJudgeClient,
+    judge: LocalVlmJudgeClient | GeminiVlmJudgeClient,
     storage_dir: Path,
     batch_size: int,
     relevance_threshold: float,
+    concurrency: int = 1,
 ) -> tuple[list[dict[str, Any]], dict[str, Any], list[str]]:
     if batch_size < 1:
         raise ValueError("batch_size must be positive")
+    if concurrency < 1:
+        raise ValueError("concurrency must be positive")
 
     # The batch size is only a memory/context control. Every RRF survivor is
     # reviewed, so it never acts as a semantic top-k cutoff.
@@ -1257,9 +1257,11 @@ async def apply_vlm_rerank(
 
     judgements = []
     batch_count = 0
-    try:
-        for offset in range(0, len(candidate_specs), batch_size):
-            specs = candidate_specs[offset : offset + batch_size]
+    semaphore = asyncio.Semaphore(concurrency)
+
+    async def judge_batch(specs: list[tuple[str, Path, str, str]]) -> list[Any]:
+        nonlocal batch_count
+        async with semaphore:
             batch = [
                 VlmCandidate(
                     candidate_id=candidate_id,
@@ -1273,17 +1275,24 @@ async def apply_vlm_rerank(
                 query=query,
                 candidates=batch,
             )
-            expected_ids = {candidate.candidate_id for candidate in batch}
-            returned_ids = {
-                judgement.candidate_id for judgement in batch_judgements
-            }
-            if (
-                len(batch_judgements) != len(batch)
-                or returned_ids != expected_ids
-            ):
-                raise ValueError("VLM returned an incomplete judgement set")
+        expected_ids = {candidate.candidate_id for candidate in batch}
+        returned_ids = {judgement.candidate_id for judgement in batch_judgements}
+        if len(batch_judgements) != len(batch) or returned_ids != expected_ids:
+            raise ValueError("VLM returned an incomplete judgement set")
+        batch_count += 1
+        return batch_judgements
+
+    try:
+        # A local CPU judge uses concurrency=1 (sequential, bounded memory);
+        # a cloud judge reviews several batches at once to cut latency.
+        batches = await asyncio.gather(
+            *(
+                judge_batch(candidate_specs[offset : offset + batch_size])
+                for offset in range(0, len(candidate_specs), batch_size)
+            )
+        )
+        for batch_judgements in batches:
             judgements.extend(batch_judgements)
-            batch_count += 1
     except Exception as exc:
         return results, {
             "mode": "failed_open",
@@ -1324,6 +1333,7 @@ async def apply_vlm_rerank(
         "rejected": len(candidate_specs) - len(accepted),
         "batch_size": batch_size,
         "batches": batch_count,
+        "concurrency": concurrency,
         "threshold": relevance_threshold,
     }, []
 
@@ -1581,6 +1591,9 @@ async def search(
                                         relevance_threshold=(
                                             settings.vlm_relevance_threshold
                                         ),
+                                        concurrency=(
+                                            settings.vlm_judge_concurrency
+                                        ),
                                     )
                                 )
                         except TimeoutError:
@@ -1609,6 +1622,7 @@ async def search(
                 if vlm_diagnostics["mode"] == "failed_open":
                     results = evidence_results
                     vlm_diagnostics["fallback"] = "text_evidence_policy"
+                vlm_diagnostics["provider"] = settings.vlm_judge_provider
                 diagnostics["vlm_rerank"] = vlm_diagnostics
                 warnings.extend(vlm_warnings)
         elif use_vlm:

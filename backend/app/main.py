@@ -12,6 +12,7 @@ from .config import Settings, get_settings
 from .database import Database
 from .queue import JobQueue
 from .retrieval import LocalRetrievalClient
+from .cloud_vlm import GeminiVlmJudgeClient
 from .vlm import LocalVlmJudgeClient
 from .assistant import LocalAssistantClient
 
@@ -30,7 +31,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.enrichment_queue = None
         app.state.retrieval = None
         app.state.vlm_judge = None
-        app.state.vlm_lock = asyncio.Lock()
+        # A Semaphore(1) behaves like the former Lock for the CPU judge.
+        app.state.vlm_lock = asyncio.Semaphore(
+            active_settings.vlm_max_concurrent_requests
+        )
         app.state.vlm_retry_after = 0.0
         app.state.assistant = LocalAssistantClient(
             server_url=active_settings.model_server_url,
@@ -67,7 +71,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     score_threshold=active_settings.vector_score_threshold,
                 )
 
-            if active_settings.vlm_enabled:
+            if active_settings.cloud_vlm_judge_enabled:
+                api_key = active_settings.gemini_api_key
+                if api_key is None or not api_key.get_secret_value():
+                    raise RuntimeError(
+                        "VLM_JUDGE_PROVIDER=gemini requires PHOTO_AI_GEMINI_API_KEY"
+                    )
+                app.state.vlm_judge = GeminiVlmJudgeClient(
+                    api_key=api_key.get_secret_value(),
+                    model=active_settings.gemini_judge_model,
+                    base_url=active_settings.gemini_base_url,
+                    timeout_seconds=active_settings.vlm_timeout_seconds,
+                    max_image_side=active_settings.gemini_judge_image_max_side,
+                )
+            elif active_settings.vlm_enabled:
                 app.state.vlm_judge = LocalVlmJudgeClient(
                     server_url=active_settings.model_server_url,
                     model=active_settings.vlm_model_alias,

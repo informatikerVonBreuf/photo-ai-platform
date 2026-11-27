@@ -38,6 +38,10 @@ x-backend-environment: &backend-environment
   PHOTO_AI_CLOUD_PROVIDERS_ALLOWED: ${CLOUD_PROVIDERS_ALLOWED:-false}
   PHOTO_AI_ENRICHMENT_PROVIDER: ${ENRICHMENT_PROVIDER:-none}
   PHOTO_AI_GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash-lite}
+  PHOTO_AI_VLM_JUDGE_PROVIDER: ${VLM_JUDGE_PROVIDER:-local}
+  PHOTO_AI_GEMINI_JUDGE_MODEL: ${GEMINI_JUDGE_MODEL:-gemini-2.5-flash-lite}
+  PHOTO_AI_VLM_JUDGE_CONCURRENCY: ${VLM_JUDGE_CONCURRENCY:-1}
+  PHOTO_AI_VLM_MAX_CONCURRENT_REQUESTS: ${VLM_MAX_CONCURRENT_REQUESTS:-1}
 
 services:
   frontend:
@@ -58,6 +62,9 @@ services:
     environment:
       <<: *backend-environment
       PHOTO_AI_CORS_ORIGINS: '["http://127.0.0.1:${FRONTEND_PORT:-5173}","http://localhost:${FRONTEND_PORT:-5173}"]'
+      # Empty unless VLM_JUDGE_PROVIDER=gemini: the API only gets a provider
+      # key when the interactive cloud judge is explicitly enabled.
+      PHOTO_AI_GEMINI_API_KEY: ${VLM_JUDGE_GEMINI_API_KEY:-}
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:
@@ -87,6 +94,7 @@ services:
     restart: unless-stopped
     networks:
       - app_private
+      - cloud_egress
 
   worker:
     build:

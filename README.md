@@ -232,7 +232,7 @@ role nomme un fournisseur. Les hotes autorises sont en liste blanche dans
 | Role | Fournisseur | Variable | Etat |
 |------|-------------|----------|------|
 | Captions + tags a l'import | Google Gemini | `ENRICHMENT_PROVIDER=gemini` | disponible |
-| Juge VLM de la recherche | - | - | a venir |
+| Juge VLM de la recherche | Google Gemini | `VLM_JUDGE_PROVIDER=gemini` | disponible |
 | Embeddings multimodaux | - | - | a venir |
 
 ### Enrichissement a l'import (Gemini)
@@ -276,6 +276,40 @@ Invoke-RestMethod http://127.0.0.1:8002/api/v1/enrichment/status
 `GET /api/v1/system/privacy` liste les roles cloud actifs, l'hote contacte et
 les donnees envoyees. `GET /api/v1/enrichment/status` donne le nombre de
 photos enrichies, bloquees ou manquantes, et les tokens consommes.
+
+### Juge VLM de la recherche (Gemini)
+
+Remplace SmolVLM (environ 9 s par image sur CPU) pour la case « Verification
+VLM » de la recherche texte. Le contrat est identique : chaque survivant RRF
+est juge, l'ordre RRF est conserve, et en cas d'erreur la recherche retombe
+sur le filtre textuel (`failed_open`). Les lots partent en parallele
+(`VLM_JUDGE_CONCURRENCY`) et plusieurs recherches peuvent utiliser le juge en
+meme temps (`VLM_MAX_CONCURRENT_REQUESTS`).
+
+Donnees envoyees, uniquement quand l'utilisateur coche la verification : le
+texte de la requete, les captions candidates et les images candidates
+(JPEG <= 768 px, sans EXIF). Un refus de securite rejette le lot concerne.
+La sonde `/health/ready` n'appelle jamais le fournisseur.
+
+```powershell
+# Test hors Docker
+python scripts\smoke_gemini_enrichment.py --judge "un chien sur une plage" --limit 6
+
+# Dans .env
+#    CLOUD_PROVIDERS_ALLOWED=true
+#    VLM_ENABLED=true
+#    VLM_JUDGE_PROVIDER=gemini
+#    VLM_JUDGE_GEMINI_API_KEY=...
+#    VLM_JUDGE_BATCH_SIZE=6
+#    VLM_JUDGE_CONCURRENCY=4
+#    VLM_MAX_CONCURRENT_REQUESTS=8
+#    VLM_TIMEOUT_SECONDS=60
+#    VLM_COOLDOWN_SECONDS=30
+docker compose --profile ml up -d --build api
+```
+
+L'API recoit alors la cle et le reseau `cloud_egress`. Le profil `vlm`
+(llama.cpp) n'est plus necessaire.
 
 Avant une production commerciale : verifier les conditions d'utilisation des
 donnees du palier payant de l'API Gemini (le palier gratuit peut utiliser les

@@ -110,9 +110,61 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-2.5-flash-lite"
     gemini_base_url: str = "https://generativelanguage.googleapis.com"
 
+    # Interactive search judge. "local" keeps the llama.cpp SmolVLM path.
+    vlm_judge_provider: Literal["local", "gemini"] = "local"
+    gemini_judge_model: str = "gemini-2.5-flash-lite"
+    gemini_judge_image_max_side: int = Field(default=768, ge=256, le=2048)
+    # Batches reviewed in parallel inside one search (1 for a CPU judge).
+    vlm_judge_concurrency: int = Field(default=1, ge=1, le=16)
+    # Searches allowed to use the judge at the same time; extra searches get
+    # the "busy" text-evidence fallback.
+    vlm_max_concurrent_requests: int = Field(default=1, ge=1, le=64)
+
     @property
     def enrichment_enabled(self) -> bool:
         return self.cloud_providers_allowed and self.enrichment_provider != "none"
+
+    @property
+    def cloud_vlm_judge_enabled(self) -> bool:
+        return (
+            self.cloud_providers_allowed
+            and self.vlm_enabled
+            and self.vlm_judge_provider != "local"
+        )
+
+    def cloud_roles(self) -> list[dict[str, str]]:
+        """Roles currently delegated to a cloud provider, for disclosure."""
+        roles = []
+        host = endpoint_host(self.gemini_base_url) or "invalid"
+        if self.enrichment_enabled:
+            roles.append(
+                {
+                    "role": "enrichment",
+                    "provider": self.enrichment_provider,
+                    "model": self.gemini_model,
+                    "host": host,
+                    "data_sent": (
+                        f"image JPEG <= {self.enrichment_image_max_side}px "
+                        "re-encoded without EXIF/GPS, fixed instruction prompt"
+                    ),
+                }
+            )
+        if self.cloud_vlm_judge_enabled:
+            roles.append(
+                {
+                    "role": "vlm_judge",
+                    "provider": self.vlm_judge_provider,
+                    "model": self.gemini_judge_model,
+                    "host": host,
+                    "data_sent": (
+                        "search query text, candidate captions and images JPEG "
+                        f"<= {self.gemini_judge_image_max_side}px re-encoded "
+                        "without EXIF/GPS, only when the user enables the "
+                        "VLM check"
+                    ),
+                }
+            )
+        return roles
 
     @model_validator(mode="after")
     def reject_external_dependencies(self) -> "Settings":
@@ -123,14 +175,19 @@ class Settings(BaseSettings):
                 "vector_search_enabled requires embedding_service_enabled"
             )
 
-        if self.enrichment_provider != "none":
+        cloud_providers = {
+            "enrichment_provider": self.enrichment_provider,
+            "vlm_judge_provider": self.vlm_judge_provider,
+        }
+        for setting, provider in cloud_providers.items():
+            if provider in {"none", "local"}:
+                continue
             if not self.cloud_providers_allowed:
                 raise ValueError(
-                    "enrichment_provider requires cloud_providers_allowed=true"
+                    f"{setting}={provider} requires cloud_providers_allowed=true"
                 )
             host = endpoint_host(self.gemini_base_url)
-            allowed = CLOUD_PROVIDER_HOSTS[self.enrichment_provider]
-            if host not in allowed and not is_private_host(host):
+            if host not in CLOUD_PROVIDER_HOSTS[provider] and not is_private_host(host):
                 raise ValueError(
                     f"Cloud provider host {host or 'invalid'} is not allowlisted"
                 )
