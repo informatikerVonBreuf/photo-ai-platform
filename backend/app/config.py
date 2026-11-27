@@ -6,8 +6,15 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlparse
 
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+# Cloud provider hosts that may receive data when cloud providers are
+# explicitly allowed. Anything else is rejected at startup.
+CLOUD_PROVIDER_HOSTS = {
+    "gemini": {"generativelanguage.googleapis.com"},
+}
 
 
 LOCAL_SERVICE_HOSTS = {
@@ -90,6 +97,23 @@ class Settings(BaseSettings):
     vlm_timeout_seconds: float = Field(default=240, ge=10, le=900)
     vlm_cooldown_seconds: float = Field(default=90, ge=0, le=900)
 
+    # Hybrid opt-in cloud providers. Local remains the default: nothing leaves
+    # the platform unless cloud_providers_allowed is true AND a role names a
+    # provider. The API key is only needed by the enrichment worker.
+    cloud_providers_allowed: bool = False
+    enrichment_provider: Literal["none", "gemini"] = "none"
+    enrichment_queue_name: str = "photo_ai:enrich"
+    enrichment_timeout_seconds: float = Field(default=60, ge=5, le=600)
+    enrichment_image_max_side: int = Field(default=1024, ge=256, le=3072)
+    enrichment_rate_limit_backoff_seconds: float = Field(default=30, ge=1, le=600)
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-2.5-flash-lite"
+    gemini_base_url: str = "https://generativelanguage.googleapis.com"
+
+    @property
+    def enrichment_enabled(self) -> bool:
+        return self.cloud_providers_allowed and self.enrichment_provider != "none"
+
     @model_validator(mode="after")
     def reject_external_dependencies(self) -> "Settings":
         if self.queue_enabled and not self.persistence_enabled:
@@ -98,6 +122,18 @@ class Settings(BaseSettings):
             raise ValueError(
                 "vector_search_enabled requires embedding_service_enabled"
             )
+
+        if self.enrichment_provider != "none":
+            if not self.cloud_providers_allowed:
+                raise ValueError(
+                    "enrichment_provider requires cloud_providers_allowed=true"
+                )
+            host = endpoint_host(self.gemini_base_url)
+            allowed = CLOUD_PROVIDER_HOSTS[self.enrichment_provider]
+            if host not in allowed and not is_private_host(host):
+                raise ValueError(
+                    f"Cloud provider host {host or 'invalid'} is not allowlisted"
+                )
 
         if self.external_network_allowed:
             return self

@@ -34,6 +34,10 @@ x-backend-environment: &backend-environment
   HF_HUB_DISABLE_IMPLICIT_TOKEN: "1"
   DO_NOT_TRACK: "1"
   OLLAMA_NO_CLOUD: "1"
+  # Hybrid opt-in cloud providers (see README "Fournisseurs cloud").
+  PHOTO_AI_CLOUD_PROVIDERS_ALLOWED: ${CLOUD_PROVIDERS_ALLOWED:-false}
+  PHOTO_AI_ENRICHMENT_PROVIDER: ${ENRICHMENT_PROVIDER:-none}
+  PHOTO_AI_GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash-lite}
 
 services:
   frontend:
@@ -109,6 +113,30 @@ services:
     restart: unless-stopped
     networks:
       - app_private
+
+  # Only service allowed to reach a cloud provider. The API key is not given
+  # to any other container, and the embedding worker stays offline.
+  enricher:
+    build:
+      context: ./backend
+    profiles:
+      - cloud
+    command: ["python", "-m", "app.enrichment_worker"]
+    environment:
+      <<: *backend-environment
+      PHOTO_AI_GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      PHOTO_AI_ENRICHMENT_IMAGE_MAX_SIDE: ${ENRICHMENT_IMAGE_MAX_SIDE:-1024}
+    volumes:
+      - photo_storage:/data/photos:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - app_private
+      - cloud_egress
 
   postgres:
     image: postgres:17.5-alpine
@@ -275,6 +303,8 @@ services:
 
 networks:
   app_private:
+    driver: bridge
+  cloud_egress:
     driver: bridge
 
 volumes:

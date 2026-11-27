@@ -175,6 +175,8 @@ def searchable_item_tokens(item: Mapping[str, Any]) -> set[str]:
         item.get("caption") or "",
         item.get("original_filename") or "",
         *(item.get("tags") or []),
+        item.get("ai_caption") or "",
+        *(item.get("ai_tags") or []),
     ]
     return tokenize(" ".join(str(value) for value in values))
 

@@ -6,7 +6,18 @@
     "required_production_roles": [
       "retrieval"
     ],
-    "weights_directory": "models"
+    "weights_directory": "models",
+    "cloud_inference": {
+      "mode": "opt_in_per_role",
+      "requires_setting": "PHOTO_AI_CLOUD_PROVIDERS_ALLOWED=true",
+      "allowed_hosts": [
+        "generativelanguage.googleapis.com"
+      ],
+      "notes": [
+        "external_inference_allowed describes the default deployment, which stays local.",
+        "Only the enricher container holds a provider key and an egress network."
+      ]
+    }
   },
   "models": [
     {
@@ -320,6 +331,23 @@
         "The Q4_K_M model is about 4.68 GB and the Q8 projector about 853 MB.",
         "On Ryzen 5 7520U / 8 GB, startup took about 25 minutes and a live judge request timed out after 180 seconds.",
         "Keep for a future GPU benchmark; do not use on the current CPU production path."
+      ]
+    },
+    {
+      "id": "gemini-flash-lite-enrichment",
+      "role": "captioning",
+      "runtime": "cloud_api",
+      "source": "Google Gemini API (generativelanguage.googleapis.com)",
+      "revision": null,
+      "license": "proprietary_api_terms",
+      "status": "candidate_cloud",
+      "approved_for_production": false,
+      "artifacts": [],
+      "notes": [
+        "Opt-in ingest enrichment: bilingual FR/EN caption and tags stored in photos.ai_caption and photos.ai_tags.",
+        "The model is configurable through GEMINI_MODEL; each photo records the exact modelVersion returned.",
+        "Images are downscaled to ENRICHMENT_IMAGE_MAX_SIDE and re-encoded as JPEG without EXIF before upload.",
+        "Before production: validate the paid-tier data-use terms, sign a DPA, and measure the retrieval benchmark gain."
       ]
     }
   ]

@@ -83,6 +83,23 @@ async def enqueue_ingest_job(
     return job_id
 
 
+async def enqueue_enrichment_job(request: Request, photo_id: str) -> str | None:
+    """Queue a cloud enrichment job when the opt-in provider is enabled."""
+    if not settings_from(request).enrichment_enabled:
+        return None
+    database = database_from(request)
+    job = await asyncio.to_thread(database.create_enrich_job, photo_id)
+    job_id = str(job["id"])
+    enrichment_queue = getattr(request.app.state, "enrichment_queue", None)
+    if enrichment_queue is not None:
+        try:
+            await asyncio.to_thread(enrichment_queue.enqueue, job_id)
+        except Exception:
+            # The enrichment worker also polls PostgreSQL.
+            pass
+    return job_id
+
+
 async def delete_photo_records(
     request: Request,
     photos: list[dict[str, Any]],
@@ -266,10 +283,26 @@ async def privacy_status(request: Request) -> dict[str, object]:
         "embedding": settings.embedding_service_url,
         "vlm": settings.model_server_url,
     }
+    cloud_roles = []
+    if settings.enrichment_enabled:
+        cloud_roles.append(
+            {
+                "role": "enrichment",
+                "provider": settings.enrichment_provider,
+                "model": settings.gemini_model,
+                "host": endpoint_host(settings.gemini_base_url),
+                "data_sent": (
+                    f"image JPEG <= {settings.enrichment_image_max_side}px "
+                    "re-encoded without EXIF/GPS, fixed instruction prompt"
+                ),
+            }
+        )
     return {
         "external_network_allowed": settings.external_network_allowed,
         "offline_required": settings.offline_required,
         "vlm_enabled": settings.vlm_enabled,
+        "cloud_providers_allowed": settings.cloud_providers_allowed,
+        "cloud_roles": cloud_roles,
         "endpoints": {
             name: {
                 "host": endpoint_host(value),
@@ -278,6 +311,48 @@ async def privacy_status(request: Request) -> dict[str, object]:
             for name, value in endpoints.items()
         },
     }
+
+
+class EnrichmentBackfill(BaseModel):
+    library_id: str | None = Field(default=None, max_length=200)
+    limit: int = Field(default=100, ge=1, le=5000)
+    force: bool = False
+
+
+@router.post("/api/v1/enrichment/backfill", status_code=202)
+async def enrichment_backfill(
+    request: Request,
+    payload: EnrichmentBackfill,
+) -> dict[str, object]:
+    settings = settings_from(request)
+    if not settings.enrichment_enabled:
+        raise HTTPException(
+            status_code=409,
+            detail="Cloud enrichment is disabled (ENRICHMENT_PROVIDER=none)",
+        )
+    database = database_from(request)
+    photo_ids = await asyncio.to_thread(
+        database.photos_needing_enrichment,
+        limit=payload.limit,
+        library_id=payload.library_id,
+        force=payload.force,
+    )
+    job_ids = [await enqueue_enrichment_job(request, photo_id) for photo_id in photo_ids]
+    return {"queued": len(job_ids), "job_ids": job_ids}
+
+
+@router.get("/api/v1/enrichment/status")
+async def enrichment_status(request: Request) -> dict[str, object]:
+    settings = settings_from(request)
+    status: dict[str, object] = {
+        "enabled": settings.enrichment_enabled,
+        "provider": settings.enrichment_provider,
+        "model": settings.gemini_model if settings.enrichment_enabled else None,
+    }
+    database = getattr(request.app.state, "database", None)
+    if database is not None:
+        status.update(await asyncio.to_thread(database.enrichment_status))
+    return status
 
 
 @router.get("/api/v1/system/models")
@@ -433,6 +508,13 @@ async def upload_images(
                         job_queue,
                         photo,
                     )
+                if (photo.get("enrichment") or {}).get("status") != "done":
+                    try:
+                        await enqueue_enrichment_job(request, photo_id)
+                    except Exception:
+                        # Optional enrichment must never fail an upload;
+                        # POST /api/v1/enrichment/backfill can requeue it.
+                        pass
             except Exception as exc:
                 raise HTTPException(
                     status_code=503,
@@ -1161,7 +1243,7 @@ async def apply_vlm_rerank(
                 candidate_id,
                 image_path,
                 str(result.get("content_type") or "image/jpeg"),
-                str(result.get("caption") or ""),
+                str(result.get("caption") or result.get("ai_caption") or ""),
             )
         )
 

@@ -13,6 +13,10 @@ from .retrieval import LocalRetrievalClient
 
 LOGGER = logging.getLogger("photo_ai.worker")
 
+# The offline embedding worker only runs ingestion. Cloud enrichment jobs are
+# claimed by app.enrichment_worker, which is the only egress-enabled service.
+INGEST_JOB_TYPES = ["INGEST_PHOTO"]
+
 
 def resolve_storage_file(storage_root: Path, storage_key: str) -> Path:
     root = storage_root.resolve()
@@ -112,9 +116,13 @@ async def run_worker(settings: Settings) -> None:
             if queue is not None:
                 queued_id = await asyncio.to_thread(queue.dequeue, 2)
                 if queued_id:
-                    job = await asyncio.to_thread(database.claim_job, queued_id)
+                    job = await asyncio.to_thread(
+                        database.claim_job, queued_id, INGEST_JOB_TYPES
+                    )
             if job is None:
-                job = await asyncio.to_thread(database.claim_next_job)
+                job = await asyncio.to_thread(
+                    database.claim_next_job, INGEST_JOB_TYPES
+                )
             if job is None:
                 await asyncio.sleep(settings.worker_poll_seconds)
                 continue

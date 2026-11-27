@@ -49,6 +49,12 @@ CREATE TABLE IF NOT EXISTS photos (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Machine-generated description, kept apart from the user's caption/tags so
+-- that an enrichment run never overwrites manual edits.
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS ai_caption TEXT NOT NULL DEFAULT '';
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS ai_tags TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS enrichment JSONB NOT NULL DEFAULT '{}'::jsonb;
+
 CREATE OR REPLACE FUNCTION update_photo_search_document()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -58,7 +64,9 @@ BEGIN
         'simple',
         coalesce(NEW.original_filename, '') || ' ' ||
         coalesce(NEW.caption, '') || ' ' ||
-        coalesce(array_to_string(NEW.tags, ' '), '')
+        coalesce(array_to_string(NEW.tags, ' '), '') || ' ' ||
+        coalesce(NEW.ai_caption, '') || ' ' ||
+        coalesce(array_to_string(NEW.ai_tags, ' '), '')
     );
     NEW.updated_at := now();
     RETURN NEW;
@@ -67,7 +75,7 @@ $$;
 
 DROP TRIGGER IF EXISTS photos_search_document_trigger ON photos;
 CREATE TRIGGER photos_search_document_trigger
-BEFORE INSERT OR UPDATE OF original_filename, caption, tags
+BEFORE INSERT OR UPDATE OF original_filename, caption, tags, ai_caption, ai_tags
 ON photos
 FOR EACH ROW
 EXECUTE FUNCTION update_photo_search_document();

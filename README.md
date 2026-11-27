@@ -67,8 +67,10 @@ Frontend React
             -> VLM local optionnel
 ```
 
-Les modeles ne sont pas appeles via une API externe. Les poids sont stockes
-hors Git, verifies par checksum et charges depuis un chemin local.
+Par defaut, les modeles ne sont pas appeles via une API externe. Les poids
+sont stockes hors Git, verifies par checksum et charges depuis un chemin local.
+Des fournisseurs cloud peuvent etre actives role par role (voir
+[Fournisseurs cloud](#fournisseurs-cloud-opt-in)).
 
 ## Structure
 
@@ -220,11 +222,72 @@ valides ou fixer un plafond de 10, 20 ou 50, et activer/desactiver le VLM. Le
 frontend affiche le mode reellement applique, le nombre de candidats verifies
 et la latence totale.
 
+## Fournisseurs cloud (opt-in)
+
+Le local reste le comportement par defaut. Un role peut etre confie a un
+fournisseur cloud uniquement si `CLOUD_PROVIDERS_ALLOWED=true` **et** si le
+role nomme un fournisseur. Les hotes autorises sont en liste blanche dans
+`backend/app/config.py` ; tout autre hote fait echouer le demarrage.
+
+| Role | Fournisseur | Variable | Etat |
+|------|-------------|----------|------|
+| Captions + tags a l'import | Google Gemini | `ENRICHMENT_PROVIDER=gemini` | disponible |
+| Juge VLM de la recherche | - | - | a venir |
+| Embeddings multimodaux | - | - | a venir |
+
+### Enrichissement a l'import (Gemini)
+
+Chaque photo importee recoit une caption francais + anglais et des tags dans
+`photos.ai_caption` et `photos.ai_tags`. Ces champs sont separes de
+`caption`/`tags` : une saisie manuelle n'est jamais ecrasee. Ils alimentent
+l'index lexical PostgreSQL et le filtre de couverture des concepts, donc la
+fusion RRF, y compris pour les requetes en francais que TinyCLIP comprend mal.
+
+Donnees envoyees : un JPEG redimensionne a `ENRICHMENT_IMAGE_MAX_SIDE`
+(1024 px par defaut), re-encode depuis les pixels, donc **sans EXIF ni GPS**,
+et une consigne fixe. Aucun nom de fichier, prompt utilisateur ou
+metadonnee n'est transmis. La consigne interdit l'identification de personnes
+et les attributs sensibles. Un refus de securite du fournisseur est enregistre
+(`enrichment.status=blocked`) et n'est pas renvoye en boucle.
+
+Isolation : seul le conteneur `enricher` (profil `cloud`) recoit la cle et le
+reseau `cloud_egress`. Le worker d'embeddings ne reclame que les jobs
+`INGEST_PHOTO` et reste hors ligne.
+
+```powershell
+# 1. Verifier la cle et choisir le modele, hors Docker
+$env:GEMINI_API_KEY = "..."
+python scripts\smoke_gemini_enrichment.py --list-models
+python scripts\smoke_gemini_enrichment.py --limit 3
+
+# 2. Dans .env
+#    CLOUD_PROVIDERS_ALLOWED=true
+#    ENRICHMENT_PROVIDER=gemini
+#    GEMINI_API_KEY=...
+#    GEMINI_MODEL=gemini-2.5-flash-lite
+docker compose --profile ml --profile cloud up -d --build
+
+# 3. Enrichir les photos deja importees
+Invoke-RestMethod -Method Post http://127.0.0.1:8002/api/v1/enrichment/backfill `
+  -ContentType application/json -Body '{"limit": 500}'
+Invoke-RestMethod http://127.0.0.1:8002/api/v1/enrichment/status
+```
+
+`GET /api/v1/system/privacy` liste les roles cloud actifs, l'hote contacte et
+les donnees envoyees. `GET /api/v1/enrichment/status` donne le nombre de
+photos enrichies, bloquees ou manquantes, et les tokens consommes.
+
+Avant une production commerciale : verifier les conditions d'utilisation des
+donnees du palier payant de l'API Gemini (le palier gratuit peut utiliser les
+contenus pour ameliorer les produits Google), signer un DPA et mesurer le gain
+sur le benchmark de recherche.
+
 ## Confidentialite
 
 La production doit respecter les regles suivantes :
 
-- aucune image ni aucun prompt envoye vers un fournisseur externe ;
+- aucune image ni aucun prompt envoye vers un fournisseur externe, sauf role
+  cloud explicitement active (voir ci-dessus) ;
 - services de donnees non exposes publiquement ;
 - modeles charges uniquement depuis des fichiers locaux ;
 - telemetrie des bibliotheques desactivee ;

@@ -24,8 +24,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         active_settings.storage_dir.mkdir(parents=True, exist_ok=True)
         database: Database | None = None
         job_queue: JobQueue | None = None
+        enrichment_queue: JobQueue | None = None
         app.state.database = None
         app.state.job_queue = None
+        app.state.enrichment_queue = None
         app.state.retrieval = None
         app.state.vlm_judge = None
         app.state.vlm_lock = asyncio.Lock()
@@ -49,6 +51,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
                 await asyncio.to_thread(job_queue.ping)
                 app.state.job_queue = job_queue
+                if active_settings.enrichment_enabled:
+                    enrichment_queue = JobQueue(
+                        active_settings.redis_url,
+                        active_settings.enrichment_queue_name,
+                    )
+                    app.state.enrichment_queue = enrichment_queue
 
             if active_settings.embedding_service_enabled:
                 app.state.retrieval = LocalRetrievalClient(
@@ -70,6 +78,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             if job_queue is not None:
                 await asyncio.to_thread(job_queue.close)
+            if enrichment_queue is not None:
+                await asyncio.to_thread(enrichment_queue.close)
             if database is not None:
                 await asyncio.to_thread(database.close)
 

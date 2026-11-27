@@ -172,30 +172,51 @@ class Database:
                 (status, str(photo_id)),
             )
 
-    def claim_job(self, job_id: str) -> dict[str, Any] | None:
+    def claim_job(
+        self,
+        job_id: str,
+        job_types: list[str] | None = None,
+    ) -> dict[str, Any] | None:
         query = """
             UPDATE jobs
             SET status = 'RUNNING',
                 attempts = attempts + 1,
                 started_at = coalesce(started_at, now()),
                 updated_at = now(),
-                message = 'Indexation en cours'
-            WHERE id = %s AND status = 'PENDING'
+                message = 'Traitement en cours'
+            WHERE id = %(job_id)s
+              AND status = 'PENDING'
+              AND (
+                    CAST(%(job_types)s AS TEXT[]) IS NULL
+                    OR job_type = ANY(%(job_types)s)
+                  )
             RETURNING *
         """
         with self.pool.connection() as connection:
             with connection.transaction():
-                row = connection.execute(query, (job_id,)).fetchone()
+                row = connection.execute(
+                    query,
+                    {"job_id": job_id, "job_types": job_types},
+                ).fetchone()
                 job = dict(row) if row else None
                 self._mark_photo_for_job(connection, job, "INDEXING")
                 return job
 
-    def claim_next_job(self) -> dict[str, Any] | None:
+    def claim_next_job(
+        self,
+        job_types: list[str] | None = None,
+    ) -> dict[str, Any] | None:
+        # Each worker only claims the job types it can run; otherwise the
+        # offline embedding worker would fail cloud enrichment jobs.
         query = """
             WITH candidate AS (
                 SELECT id
                 FROM jobs
                 WHERE status = 'PENDING'
+                  AND (
+                        CAST(%(job_types)s AS TEXT[]) IS NULL
+                        OR job_type = ANY(%(job_types)s)
+                      )
                 ORDER BY created_at
                 FOR UPDATE SKIP LOCKED
                 LIMIT 1
@@ -205,16 +226,134 @@ class Database:
                 attempts = attempts + 1,
                 started_at = coalesce(started_at, now()),
                 updated_at = now(),
-                message = 'Indexation en cours'
+                message = 'Traitement en cours'
             WHERE id = (SELECT id FROM candidate)
             RETURNING *
         """
         with self.pool.connection() as connection:
             with connection.transaction():
-                row = connection.execute(query).fetchone()
+                row = connection.execute(
+                    query,
+                    {"job_types": job_types},
+                ).fetchone()
                 job = dict(row) if row else None
                 self._mark_photo_for_job(connection, job, "INDEXING")
                 return job
+
+    def create_enrich_job(self, photo_id: str) -> dict[str, Any]:
+        query = """
+            INSERT INTO jobs (job_type, dedupe_key, payload)
+            VALUES ('ENRICH_PHOTO', %(dedupe_key)s, %(payload)s)
+            ON CONFLICT (job_type, dedupe_key)
+                WHERE dedupe_key IS NOT NULL
+                  AND status IN ('PENDING', 'RUNNING')
+            DO UPDATE SET updated_at = jobs.updated_at
+            RETURNING *
+        """
+        with self.pool.connection() as connection:
+            row = connection.execute(
+                query,
+                {
+                    "dedupe_key": str(photo_id),
+                    "payload": Jsonb({"photo_id": str(photo_id)}),
+                },
+            ).fetchone()
+            return dict(row)
+
+    def complete_enrich_job(
+        self,
+        job_id: str,
+        photo_id: str,
+        *,
+        ai_caption: str,
+        ai_tags: list[str],
+        enrichment: dict[str, Any],
+        message: str = "Photo enrichie",
+    ) -> None:
+        with self.pool.connection() as connection:
+            with connection.transaction():
+                connection.execute(
+                    """
+                    UPDATE photos
+                    SET ai_caption = %s,
+                        ai_tags = %s,
+                        enrichment = %s,
+                        updated_at = now()
+                    WHERE id = %s
+                    """,
+                    (ai_caption, ai_tags, Jsonb(enrichment), photo_id),
+                )
+                connection.execute(
+                    """
+                    UPDATE jobs
+                    SET status = 'DONE',
+                        progress = 1,
+                        message = %s,
+                        finished_at = now(),
+                        updated_at = now()
+                    WHERE id = %s
+                    """,
+                    (message[:1000], job_id),
+                )
+
+    def photos_needing_enrichment(
+        self,
+        *,
+        limit: int,
+        library_id: str | None = None,
+        force: bool = False,
+    ) -> list[str]:
+        with self.pool.connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT p.id
+                FROM photos p
+                WHERE (
+                        %(force)s
+                        OR coalesce(p.enrichment->>'status', '') <> 'done'
+                      )
+                  AND (
+                        CAST(%(library_id)s AS TEXT) IS NULL
+                        OR p.library_id = %(library_id)s
+                      )
+                  AND NOT EXISTS (
+                        SELECT 1 FROM jobs j
+                        WHERE j.job_type = 'ENRICH_PHOTO'
+                          AND j.dedupe_key = p.id
+                          AND j.status IN ('PENDING', 'RUNNING')
+                      )
+                ORDER BY p.created_at
+                LIMIT %(limit)s
+                """,
+                {"force": force, "library_id": library_id, "limit": limit},
+            ).fetchall()
+            return [str(row["id"]) for row in rows]
+
+    def enrichment_status(self) -> dict[str, Any]:
+        with self.pool.connection() as connection:
+            photos = connection.execute(
+                """
+                SELECT coalesce(enrichment->>'status', 'missing') AS status,
+                       count(*)::integer AS count,
+                       coalesce(sum((enrichment->'usage'->>'total_tokens')::bigint), 0)
+                           AS total_tokens
+                FROM photos
+                GROUP BY 1
+                """
+            ).fetchall()
+            jobs = connection.execute(
+                """
+                SELECT status, count(*)::integer AS count
+                FROM jobs
+                WHERE job_type = 'ENRICH_PHOTO'
+                GROUP BY status
+                """
+            ).fetchall()
+        return {
+            "photos": {str(row["status"]): int(row["count"]) for row in photos},
+            "total_tokens": sum(int(row["total_tokens"]) for row in photos),
+            "jobs": {str(row["status"]): int(row["count"]) for row in jobs},
+        }
 
     def complete_ingest_job(
         self,
@@ -368,6 +507,9 @@ class Database:
                     p.height,
                     p.caption,
                     p.tags,
+                    p.ai_caption,
+                    p.ai_tags,
+                    p.enrichment->>'status' AS enrichment_status,
                     p.metadata,
                     p.status,
                     p.embedding_model,
@@ -870,6 +1012,8 @@ class Database:
                 p.original_filename,
                 p.caption,
                 p.tags,
+                p.ai_caption,
+                p.ai_tags,
                 p.library_id,
                 p.shooting_id,
                 ts_rank_cd(p.search_document, sq.value) AS raw_score,
@@ -915,7 +1059,8 @@ class Database:
             rows = connection.execute(
                 """
                 SELECT id, url, storage_key, content_type, original_filename,
-                       caption, tags, library_id, shooting_id
+                       caption, tags, ai_caption, ai_tags, library_id,
+                       shooting_id
                 FROM photos
                 WHERE id = ANY(%s)
                 """,
