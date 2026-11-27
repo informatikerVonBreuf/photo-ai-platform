@@ -510,7 +510,7 @@ export default function LibrariesPage() {
       <div className="leftCol">
         <div className="card">
           <div className="cardHeader">
-            <Tooltip text="Crée un album afin d’y importer les shootings sélectionnés depuis tes recherches." position="right">
+            <Tooltip text="Crée un album afin d'y importer les shootings sélectionnés depuis tes recherches." position="right">
               <div className="cardTitle">Créer un album</div>
             </Tooltip>
           </div>
@@ -824,10 +824,7 @@ export default function LibrariesPage() {
 
       {/* Rating section */}
       <div className="fullRow">
-        <RatingStars 
-          featureName="Bibliothèques"
-          onRate={(v) => console.log("rate libraries", v)} 
-        />
+        <RatingStars featureName="Bibliothèques" />
       </div>
 
       <ToastContainer />

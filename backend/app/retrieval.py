@@ -241,3 +241,25 @@ class LocalRetrievalClient:
             }
             for point in points
         ]
+
+    async def fetch_vectors(self, photo_ids: Sequence[str]) -> dict[str, list[float]]:
+        if not photo_ids:
+            return {}
+        url = f"{self.qdrant_url}/collections/{self.collection}/points"
+        async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
+            response = await client.post(
+                url,
+                headers=self.qdrant_headers,
+                json={"ids": list(photo_ids), "with_payload": False, "with_vector": True},
+            )
+            if response.status_code == 404:
+                return {}
+            response.raise_for_status()
+            points = response.json().get("result", [])
+        vectors = {}
+        for point in points:
+            vector = point.get("vector", {})
+            values = vector.get("image") if isinstance(vector, dict) else vector
+            if values:
+                vectors[str(point["id"])] = [float(value) for value in values]
+        return vectors

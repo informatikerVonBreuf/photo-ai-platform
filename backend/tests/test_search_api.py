@@ -495,6 +495,26 @@ def test_text_evidence_requires_food_and_table_concepts() -> None:
     assert diagnostics["minimum_concepts"] == 2
 
 
+def test_text_evidence_caps_required_coverage_for_long_contextual_prompt() -> None:
+    candidate = {
+        "id": "red-square",
+        "caption": "a red square photograph",
+    }
+
+    filtered, diagnostics = apply_text_evidence_policy(
+        [candidate],
+        query=(
+            "documentary editorial scene with natural light and people "
+            "red square photograph"
+        ),
+        lexical_results=[candidate],
+    )
+
+    assert filtered == [candidate]
+    assert diagnostics["query_concepts"] > 3
+    assert diagnostics["minimum_concepts"] == 3
+
+
 def test_vlm_rerank_rejects_related_but_inexact_image(
     tmp_path: Path,
 ) -> None:

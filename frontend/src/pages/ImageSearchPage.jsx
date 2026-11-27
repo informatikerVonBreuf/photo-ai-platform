@@ -12,7 +12,7 @@ import { downloadClusterImages } from "../utils/downloadClusterImages";
 import Modal from "../ui/Modal";
 import FieldError from "../ui/FieldError";
 import Dropdown from "../components/Dropdown";
-import { listLibraries, listShootings, searchImages } from "../api/client";
+import { assignPhotosToShooting, createLibrary, createShooting, deletePhoto, listLibraries, listShootings, searchImages } from "../api/client";
 import "../styles/dropdown.css";
 
 export default function ImageSearchPage() {
@@ -105,18 +105,13 @@ export default function ImageSearchPage() {
     setSelectedPhoto(null);
   }
 
-  function handleDeletePhoto(photo) {
-    console.log("Suppression de la photo:", photo);
-    
-    // TODO: Appel API pour supprimer la photo du backend
-    // await fetch(`/api/photos/${photo.id}`, { method: 'DELETE' });
-    
-    // Mettre à jour l'état local en retirant la photo des résultats
-    setResults((prevResults) => 
-      prevResults.filter((p) => p.id !== photo.id)
-    );
-    
-    console.log("Photo supprimée avec succès");
+  async function handleDeletePhoto(photo) {
+    try {
+      await deletePhoto(photo.id);
+      setResults((items) => items.filter((item) => item.id !== photo.id));
+    } catch (err) {
+      setError(err.message || "Suppression impossible");
+    }
   }
 
   function openSaveModal() {
@@ -138,7 +133,7 @@ export default function ImageSearchPage() {
     setShootingError("");
   }
 
-  function handleSaveShooting() {
+  async function handleSaveShooting() {
     if (albumMode === "select" && !saveAlbumId) {
       setAlbumError("Choisis un album.");
       return;
@@ -151,9 +146,17 @@ export default function ImageSearchPage() {
       setShootingError("Le nom du shooting est obligatoire.");
       return;
     }
-    setAlbumError("");
-    setShootingError("");
-    closeSaveModal();
+    setAlbumError(""); setShootingError("");
+    try {
+      let targetLibraryId = saveAlbumId;
+      if (albumMode === "create") {
+        const library = await createLibrary({ name: newAlbumName.trim(), description: newAlbumDesc.trim() });
+        targetLibraryId = library.id;
+      }
+      const shooting = await createShooting({ name: shootingName.trim(), description: shootingDesc.trim(), library_id: targetLibraryId });
+      await assignPhotosToShooting(results.map((photo) => photo.id), shooting.id);
+      setShootings((items) => [shooting, ...items]); closeSaveModal();
+    } catch (err) { setShootingError(err.message || "Enregistrement impossible"); }
   }
 
   async function handleDownloadResults() {
@@ -165,7 +168,7 @@ export default function ImageSearchPage() {
     <div className="pageGrid">
       <div className="fullRow">
               <div className="welcome">
-                <Tooltip text="Sélectionne une ou plusieurs images de référence. L’album et le shooting sont des filtres optionnels." position="right">
+                <Tooltip text="Sélectionne une ou plusieurs images de référence. L'album et le shooting sont des filtres optionnels." position="right">
                   <div className="welcomeTitle">Recherche par image</div>
                 </Tooltip>
               </div>
@@ -316,10 +319,7 @@ export default function ImageSearchPage() {
 
       {/* Rating en bas */}
       <div className="fullRow">
-        <RatingStars 
-          featureName="Recherche image"
-          onRate={(v) => console.log("rate image search", v)} 
-        />
+        <RatingStars featureName="Recherche image" />
       </div>
 
       {/* Modal de détails photo */}
@@ -384,7 +384,7 @@ export default function ImageSearchPage() {
               <input
                 value={newAlbumName}
                 onChange={(e) => setNewAlbumName(e.target.value)}
-                placeholder="Nom de l’album"
+                placeholder="Nom de l'album"
               />
               <FieldError message={albumError} />
             </div>
@@ -393,7 +393,7 @@ export default function ImageSearchPage() {
               <input
                 value={newAlbumDesc}
                 onChange={(e) => setNewAlbumDesc(e.target.value)}
-                placeholder="Description de l’album"
+                placeholder="Description de l'album"
               />
             </div>
           </>

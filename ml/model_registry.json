@@ -38,6 +38,7 @@
       ],
       "notes": [
         "Lightweight local candidate: 23.4M parameters and 93.8 MB of weights.",
+        "A 100-image CPU smoke indexed at 0.093 s/image with about 496 MiB RSS.",
         "Must pass the project retrieval benchmark before production approval.",
         "Every Qdrant collection must be regenerated when changing embedding models."
       ]
@@ -62,15 +63,99 @@
       "role": "retrieval",
       "runtime": "transformers",
       "source": "google/siglip2-base-patch16-224",
-      "revision": null,
+      "revision": "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2",
       "license": "apache-2.0",
-      "status": "research",
+      "status": "smoke_passed_cpu",
       "approved_for_production": false,
-      "artifacts": [],
+      "artifacts": [
+        {"path":"models/siglip2-base-patch16-224/config.json","sha256":"fe8b5fe6d5734360678fd71c11c21e1ea3364bd8598d34295d9206335973ffd7"},
+        {"path":"models/siglip2-base-patch16-224/model.safetensors","sha256":"612923381c76ec5a9bed335d1c48827e3f2e506ac31b044b63b2031fadee6a0b"},
+        {"path":"models/siglip2-base-patch16-224/preprocessor_config.json","sha256":"9b36b57ebaf20f09bf4c22100ccc21877ea6bfe5aead0c00c59f8af8ccefacfc"},
+        {"path":"models/siglip2-base-patch16-224/special_tokens_map.json","sha256":"baec30ea10906f16adb8c18af7a34023002c1746542612b8b41c9f09e1351351"},
+        {"path":"models/siglip2-base-patch16-224/tokenizer.json","sha256":"cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322"},
+        {"path":"models/siglip2-base-patch16-224/tokenizer.model","sha256":"61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"},
+        {"path":"models/siglip2-base-patch16-224/tokenizer_config.json","sha256":"14afe629fe4959b9e0d51e1852b8d9f7ad074f90a1a7125a4fcdd17f06e78fc8"}
+      ],
       "notes": [
         "Preferred next retrieval challenger after the TinyCLIP baseline.",
-        "The model card reports about 1.5 GB of weights and an Apache-2.0 license.",
-        "Freeze a revision, provision locally, and rebuild the Qdrant collection before testing."
+        "The pinned safetensors file is about 1.50 GB and uses Apache-2.0.",
+        "A 100-image CPU smoke indexed at 0.637 s/image with about 1.22 GiB RSS under Transformers 4.49.",
+        "Benchmark in a separate cache and Qdrant collection; never overwrite TinyCLIP vectors."
+      ]
+    },
+    {
+      "id": "gte-multilingual-base",
+      "role": "text_retrieval",
+      "runtime": "transformers",
+      "source": "Alibaba-NLP/gte-multilingual-base",
+      "revision": "9bbca17d9273fd0d03d5725c7a4b0f6b45142062",
+      "license": "apache-2.0",
+      "status": "smoke_passed_cpu",
+      "approved_for_production": false,
+      "artifacts": [
+        {"path":"models/gte-multilingual-base/config.json","sha256":"711bdc81365fc25d30533cf05b9fdf588e5ba01f18540fbbb1307d787597a313"},
+        {"path":"models/gte-multilingual-base/model.safetensors","sha256":"f5a35a10faa54da7717870af1517c9b41e9bd8e3880bc5a8e9363d4c3c63e9b0"},
+        {"path":"models/gte-multilingual-base/special_tokens_map.json","sha256":"8c785abebea9ae3257b61681b4e6fd8365ceafde980c21970d001e834cf10835"},
+        {"path":"models/gte-multilingual-base/tokenizer.json","sha256":"f59925fcb90c92b894cb93e51bb9b4a6105c5c249fe54ce1c704420ac39b81af"},
+        {"path":"models/gte-multilingual-base/tokenizer_config.json","sha256":"24cebbf2ef20fc317256e03e52ac7b2ca326586f946a8427ecac036332bf0933"},
+        {"path":"models/gte-multilingual-base/configuration.py","sha256":"3411088045ffb8a9a0aa9936eae275896b39983a2ee5b08f091b44e6289e4fe4","source":"Alibaba-NLP/new-impl","revision":"40ced75c3017eb27626c9d4ea981bde21a2662f4"},
+        {"path":"models/gte-multilingual-base/modeling.py","sha256":"374670b416fcc82f081c9cd28b5fd61c2bd91bbe18eb4798fcc48a81f9c250a0","source":"Alibaba-NLP/new-impl","revision":"40ced75c3017eb27626c9d4ea981bde21a2662f4"}
+      ],
+      "notes": [
+        "Dense text embeddings for independent Florence visual-document chunks.",
+        "305M parameters, 768 dimensions, long multilingual context; benchmark uses at most 512 tokens on CPU.",
+        "Transitive Alibaba-NLP/new-impl code is pinned to 40ced75 and verified locally; runtime resolution is disabled.",
+        "Offline SigLIP+GTE+BM25 smoke completed at about 2.32 GiB combined RSS.",
+        "Do not average region embeddings into one image vector; fuse rankings and group by photo id."
+      ]
+    },
+    {
+      "id": "mmarco-mminilmv2-l12-h384-v1",
+      "role": "text_reranker",
+      "runtime": "sentence_transformers",
+      "source": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "revision": "1427fd652930e4ba29e8149678df786c240d8825",
+      "license": "apache-2.0",
+      "status": "smoke_passed_cpu",
+      "approved_for_production": false,
+      "artifacts": [
+        {"path":"models/mmarco-mminilm/config.json","sha256":"cc2cfe51aa3fd759d21d21acf5dfd6994aa67a3c9210636d22e143699d336c77"},
+        {"path":"models/mmarco-mminilm/model.safetensors","sha256":"5daeca2481a76b5976a2bdc32f0a78532b6716da4f8cd3ff59460ef8d2f359b4"},
+        {"path":"models/mmarco-mminilm/sentencepiece.bpe.model","sha256":"cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"},
+        {"path":"models/mmarco-mminilm/special_tokens_map.json","sha256":"378eb3bf733eb16e65792d7e3fda5b8a4631387ca04d2015199c4d4f22ae554d"},
+        {"path":"models/mmarco-mminilm/tokenizer.json","sha256":"62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626"},
+        {"path":"models/mmarco-mminilm/tokenizer_config.json","sha256":"e7fbfbfa6347b4e414c1cee50d142e2c2f9a895dad68b068ae83a8b564c3837e"}
+      ],
+      "notes": [
+        "Lightweight multilingual cross-encoder for query-to-visual-document relevance.",
+        "Offline smoke reranked one candidate for 50 text queries at about 259 ms/query mean after model load.",
+        "Apply after broad retrieval; compare its recall loss and latency before enabling it."
+      ]
+    },
+    {
+      "id": "microsoft-florence-2-base-ft",
+      "role": "visual_enrichment",
+      "runtime": "transformers",
+      "source": "microsoft/Florence-2-base-ft",
+      "revision": "f6c1a25888ffc1d945ee8a1a77ac833c7303d46e",
+      "license": "mit",
+      "status": "smoke_passed_cpu",
+      "approved_for_production": false,
+      "artifacts": [
+        {"path":"models/florence2-base-ft/config.json","sha256":"c666d0fe0172d46e115e8fba6cd93cd83714575b33a73005cab8d24ce2a3aa8f"},
+        {"path":"models/florence2-base-ft/configuration_florence2.py","sha256":"653bafddc9651eaff1583a16db4a2bb27d33ec7d541dfab7201aaa4ecaa1cfbf"},
+        {"path":"models/florence2-base-ft/model.safetensors","sha256":"58757d657ff44051314c8030b68e04cb1bb618ca9a4885418f111f6fb708185a"},
+        {"path":"models/florence2-base-ft/modeling_florence2.py","sha256":"5bb7aa72c6ba62e96e1bbae6bc1aaf7b4e8e28cdfc62e670de3d5b67eeab1fdf"},
+        {"path":"models/florence2-base-ft/preprocessor_config.json","sha256":"2f5921bbc53c7cc04251e1027b45b1cec726276be6db23d1bb40641bfbe2cf29"},
+        {"path":"models/florence2-base-ft/processing_florence2.py","sha256":"4bd7158536cbf1c7891fc8efd94437d79fd09f07f539c7398fab8a885d7d8bca"},
+        {"path":"models/florence2-base-ft/tokenizer.json","sha256":"847bbeab6174d66a88898f729d52fa8d355fafe1bea101cf960dd404581df70e"},
+        {"path":"models/florence2-base-ft/tokenizer_config.json","sha256":"79ffcf43af8ebda99d165f61d243180da2e2639952e41e71e11611c18770489c"},
+        {"path":"models/florence2-base-ft/vocab.json","sha256":"394fdc63c71aabe0a9b97117f5d62fb5fcc4d59b2b3ea929a3929e6a53217b3c"}
+      ],
+      "notes": [
+        "Pinned 0.23B MIT model for asynchronous detailed captions, objects, regions, and OCR.",
+        "One-image CPU smoke completed all four tasks in 51.5 s at about 1.45 GiB RSS; keep enrichment asynchronous.",
+        "Run with concurrency one on CPU and persist each evidence type separately."
       ]
     },
     {
@@ -101,6 +186,24 @@
       "notes": [
         "The library code and pretrained weights have different licenses.",
         "Do not enable this model in a commercial production deployment."
+      ]
+    },
+    {
+      "id": "qwen3-1.7b-ollama",
+      "role": "query_parser_text_judge",
+      "runtime": "ollama",
+      "source": "ollama/library/qwen3:1.7b",
+      "revision": "8f68893c685c",
+      "license": "apache-2.0",
+      "status": "benchmark_failed_interactive_cpu",
+      "approved_for_production": false,
+      "artifacts": [],
+      "notes": [
+        "Explicit local Ollama pull; 1.4 GB Q4_K_M according to the official Ollama tag.",
+        "Use structured JSON for query parsing and text-only judgement; retrieval must work when unavailable.",
+        "A warm three-query run produced valid JSON but averaged 26.0 s, 88.9% required-concept recall and 95.6% metadata-filter accuracy.",
+        "The model invented filters even after strict prompting; do not place it on the interactive path without deterministic validation.",
+        "Do not keep it loaded during Florence CPU enrichment on the 8 GB development machine."
       ]
     },
     {

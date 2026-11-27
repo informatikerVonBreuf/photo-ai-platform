@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ScopePicker from "../ui/ScopePicker";
 import HistoryPanel from "../ui/HistoryPanel";
 import RatingStars from "../ui/RatingStars";
@@ -13,19 +13,19 @@ import DateTimePicker from "../components/DateTimePicker";
 import { downloadClusterImages } from "../utils/downloadClusterImages";
 import Modal from "../ui/Modal";
 import "../styles/dropdown.css";
-
-const MOCK_LIBRARIES = [
-  { id: "lib1", name: "Mariages 2024" },
-  { id: "lib2", name: "Portraits Studio" },
-];
-
-const MOCK_SHOOTINGS = [
-  { id: "sh1", library_id: "lib1", name: "Mariage — Marie & Rochinel" },
-  { id: "sh2", library_id: "lib1", name: "Cérémonie — Église" },
-  { id: "sh3", library_id: "lib2", name: "Portrait — Corporate" },
-];
+import {
+  assignPhotosToShooting,
+  createLibrary,
+  createShooting,
+  deletePhoto,
+  filterPhotos,
+  listLibraries,
+  listShootings,
+} from "../api/client";
 
 export default function FiltersPage() {
+  const [libraries, setLibraries] = useState([]);
+  const [shootings, setShootings] = useState([]);
   const [libraryId, setLibraryId] = useState("");
   const [selectedShootings, setSelectedShootings] = useState([]);
 
@@ -52,6 +52,20 @@ export default function FiltersPage() {
   const [shootingDesc, setShootingDesc] = useState("");
   const [albumError, setAlbumError] = useState("");
   const [shootingError, setShootingError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([listLibraries(), listShootings()])
+      .then(([libraryPayload, shootingPayload]) => {
+        if (!active) return;
+        setLibraries(libraryPayload.libraries || []);
+        setShootings(shootingPayload.shootings || []);
+      })
+      .catch((err) => active && setError(err.message || "Chargement impossible"));
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Validation UX: calcule l'état global du formulaire pour activer/désactiver "Appliquer".
   const hasSelectedLibrary = Boolean(libraryId);
@@ -102,20 +116,22 @@ export default function FiltersPage() {
 
   async function run() {
     if (!isFilterFormValid) return;
-    // TODO: appeler /filters avec scope + filtres
     setLoading(true);
     setError(null);
 
     try {
-      // Simulation d'erreur aléatoire (1 chance sur 3)
-      if (Math.random() < 0.33) {
-        throw new Error("Erreur de connexion au serveur");
-      }
-
-      await new Promise((r) => setTimeout(r, 600));
-      setResults([
-        { id: "p1", url: "https://picsum.photos/600/400?20", caption: "Filtré", score: 1 },
-      ]);
+      const payload = await filterPhotos({
+        library_id: libraryId,
+        shooting_ids: selectedShootings,
+        tags,
+        created_from: from?.toISOString() || null,
+        created_to: to?.toISOString() || null,
+        orientation,
+        max_width: maxWValue,
+        max_height: maxHValue,
+        limit: 500,
+      });
+      setResults(payload.photos || []);
     } catch (err) {
       setError(err.message || "Erreur inconnue");
       setResults([]);
@@ -134,18 +150,13 @@ export default function FiltersPage() {
     setSelectedPhoto(null);
   }
 
-  function handleDeletePhoto(photo) {
-    console.log("Suppression de la photo:", photo);
-    
-    // TODO: Appel API pour supprimer la photo du backend
-    // await fetch(`/api/photos/${photo.id}`, { method: 'DELETE' });
-    
-    // Mettre à jour l'état local en retirant la photo des résultats
-    setResults((prevResults) => 
-      prevResults.filter((p) => p.id !== photo.id)
-    );
-    
-    console.log("Photo supprimée avec succès");
+  async function handleDeletePhoto(photo) {
+    try {
+      await deletePhoto(photo.id);
+      setResults((previous) => previous.filter((item) => item.id !== photo.id));
+    } catch (err) {
+      setError(err.message || "Suppression impossible");
+    }
   }
 
   function openSaveModal() {
@@ -167,7 +178,7 @@ export default function FiltersPage() {
     setShootingError("");
   }
 
-  function handleSaveShooting() {
+  async function handleSaveShooting() {
     if (albumMode === "select" && !saveAlbumId) {
       setAlbumError("Choisis un album.");
       return;
@@ -180,9 +191,17 @@ export default function FiltersPage() {
       setShootingError("Le nom du shooting est obligatoire.");
       return;
     }
-    setAlbumError("");
-    setShootingError("");
-    closeSaveModal();
+    setAlbumError(""); setShootingError("");
+    try {
+      let targetLibraryId = saveAlbumId;
+      if (albumMode === "create") {
+        const library = await createLibrary({ name: newAlbumName.trim(), description: newAlbumDesc.trim() });
+        targetLibraryId = library.id;
+      }
+      const shooting = await createShooting({ name: shootingName.trim(), description: shootingDesc.trim(), library_id: targetLibraryId });
+      await assignPhotosToShooting(results.map((photo) => photo.id), shooting.id);
+      setShootings((items) => [shooting, ...items]); closeSaveModal();
+    } catch (err) { setShootingError(err.message || "Enregistrement impossible"); }
   }
 
   async function handleDownloadResults() {
@@ -201,8 +220,8 @@ export default function FiltersPage() {
                   </div>
       <div className="leftCol">
         <ScopePicker
-          libraries={MOCK_LIBRARIES}
-          shootings={MOCK_SHOOTINGS}
+          libraries={libraries}
+          shootings={shootings}
           libraryId={libraryId}
           setLibraryId={setLibraryId}
           selectedShootings={selectedShootings}
@@ -386,10 +405,7 @@ export default function FiltersPage() {
 
       {/* Rating en bas */}
       <div className="fullRow">
-        <RatingStars 
-          featureName="Filtres"
-          onRate={(v) => console.log("rate filters", v)}
-        />
+        <RatingStars featureName="Filtres" />
       </div>
 
       {/* Modal de détails photo */}
@@ -440,7 +456,7 @@ export default function FiltersPage() {
             <Dropdown
               label="Choisis un album"
               className="dd-compact"
-              items={MOCK_LIBRARIES.map((lib) => ({
+              items={libraries.map((lib) => ({
                 value: lib.id,
                 label: lib.name,
               }))}
@@ -454,7 +470,7 @@ export default function FiltersPage() {
               <input
                 value={newAlbumName}
                 onChange={(e) => setNewAlbumName(e.target.value)}
-                placeholder="Nom de l’album"
+                placeholder="Nom de l'album"
               />
               <FieldError message={albumError} />
             </div>
@@ -463,7 +479,7 @@ export default function FiltersPage() {
               <input
                 value={newAlbumDesc}
                 onChange={(e) => setNewAlbumDesc(e.target.value)}
-                placeholder="Description de l’album"
+                placeholder="Description de l'album"
               />
             </div>
           </>

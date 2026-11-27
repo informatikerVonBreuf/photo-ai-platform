@@ -120,3 +120,13 @@ CREATE TABLE IF NOT EXISTS cluster_photos (
     assignment_source TEXT NOT NULL DEFAULT 'algorithm',
     PRIMARY KEY (cluster_id, photo_id)
 );
+
+CREATE TABLE IF NOT EXISTS feedback (
+    id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+    feature TEXT NOT NULL,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 0 AND 5),
+    comment TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS feedback_created_idx ON feedback (created_at DESC);

@@ -7,9 +7,15 @@ Ce dossier contient le code qui transforme les notebooks en composants testables
 ```text
 ml/
   evaluation/
+    benchmark_contract.py
+    benchmark_protocol.json
+    product_benchmark_suite.json
     retrieval_metrics.py
   experiments/
     artifact_benchmark.py
+    retrieval_model_benchmark.py
+    text_rerank_benchmark.py
+    ollama_query_parser_benchmark.py
   services/
     embedding_service.py
   Dockerfile.embedding
@@ -83,6 +89,24 @@ POST /embed/image
 TinyCLIP est leger et operationnel, mais reste `candidate` dans le registre.
 Le mode `--strict` doit continuer a echouer tant que le benchmark de pertinence
 et la validation de licence du projet ne l'ont pas approuve.
+
+## Selection du prochain stack
+
+Le benchmark de decision est documente dans
+`docs/model-selection-benchmark.md` et pilote par le notebook
+`04_selection_modeles_locale.ipynb`. Il compare sur le meme instantane:
+
+```text
+A TinyCLIP
+B SigLIP 2
+C SigLIP 2 + GTE + BM25 + RRF
+D C + reranking textuel mMARCO MiniLM
+E C + verification visuelle SmolVLM hors ligne
+```
+
+Les modeles restent `benchmark_scheduled` jusqu'a l'annotation humaine et aux
+mesures RAM/latence. Les scripts refusent les poids absents et toute qrel encore
+marquee `pending` au lieu de telecharger ou d'inventer des verites terrain.
 
 ## Decision de recherche
 

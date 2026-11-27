@@ -47,7 +47,6 @@ services:
     restart: unless-stopped
     networks:
       - app_private
-      - app_edge
 
   api:
     build:
@@ -84,7 +83,6 @@ services:
     restart: unless-stopped
     networks:
       - app_private
-      - app_edge
 
   worker:
     build:
@@ -146,7 +144,6 @@ services:
     restart: unless-stopped
     networks:
       - app_private
-      - app_edge
 
   redis:
     image: redis:7.4.3-alpine
@@ -200,7 +197,6 @@ services:
     restart: unless-stopped
     networks:
       - app_private
-      - app_edge
 
   embedding:
     build:
@@ -278,11 +274,8 @@ services:
       - app_private
 
 networks:
-  app_edge:
-    driver: bridge
   app_private:
     driver: bridge
-    internal: true
 
 volumes:
   minio_data:

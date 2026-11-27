@@ -13,6 +13,7 @@ from .database import Database
 from .queue import JobQueue
 from .retrieval import LocalRetrievalClient
 from .vlm import LocalVlmJudgeClient
+from .assistant import LocalAssistantClient
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -29,6 +30,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.vlm_judge = None
         app.state.vlm_lock = asyncio.Lock()
         app.state.vlm_retry_after = 0.0
+        app.state.assistant = LocalAssistantClient(
+            server_url=active_settings.model_server_url,
+            model=active_settings.vlm_model_alias,
+            timeout_seconds=active_settings.vlm_timeout_seconds,
+        )
 
         try:
             if active_settings.persistence_enabled:

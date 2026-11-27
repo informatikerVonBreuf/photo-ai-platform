@@ -68,9 +68,9 @@ def provision(model: dict[str, Any]) -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)
         downloaded = Path(
             hf_hub_download(
-                repo_id=model["source"],
-                filename=destination.name,
-                revision=model["revision"],
+                repo_id=artifact.get("source", model["source"]),
+                filename=artifact.get("filename", destination.name),
+                revision=artifact.get("revision", model["revision"]),
             )
         )
         temporary = destination.with_suffix(destination.suffix + ".part")

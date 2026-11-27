@@ -21,6 +21,11 @@ Redis, indexe les images avec un worker TinyCLIP local et recherche dans
 PostgreSQL/Qdrant. Les pages de recherche texte et image utilisent ces contrats
 reels ; elles n'affichent plus les anciens resultats aleatoires.
 
+L'ecran d'entree ouvre uniquement une session locale dans le navigateur. Il ne
+constitue pas une authentification et aucun mot de passe n'est demande. La
+plateforme doit rester liee a `127.0.0.1` tant qu'une authentification serveur,
+des autorisations et une gestion de session securisee ne sont pas implementees.
+
 Approches actuellement validees :
 
 - recherche texte -> image avec index lexical PostgreSQL + TinyCLIP + RRF ;
@@ -29,13 +34,24 @@ Approches actuellement validees :
 - clustering par buckets de metadonnees et graphe mutual-kNN ;
 - assignation d'une categorie a chaque image, y compris les singletons.
 
-La recherche et l'ingestion sont reliees au backend. Le clustering graphe, le
-filtre facial et le reranking de contraintes restent valides dans les
-notebooks/benchmarks mais ne sont pas encore exposes par l'API produit. Les
-ecrans correspondants restent donc experimentaux.
+La recherche, l'ingestion, les filtres avances, le clustering graphe et
+l'assistant llama.cpp local sont relies au backend et exposes dans la
+navigation. Le clustering est persiste dans PostgreSQL et repose sur les
+vecteurs Qdrant. Le filtre facial specialise reste un travail de recherche et
+n'est pas presente comme une fonctionnalite produit autonome.
+
+Validation automatisee : `python -m pytest backend/tests`, `npm test`,
+`npm run lint` et `npm run build`. Les parcours reels sont aussi verifies via
+le proxy Nginx de la stack Compose.
 
 Les notebooks de recherche historiques sont conserves. Les notebooks `02` et
 `ml/experiments/artifact_benchmark.py` servent de reference reproductible.
+
+Le prochain stack n'est pas encore declare gagnant. Un protocole reproductible
+compare TinyCLIP, SigLIP 2, Florence 2, GTE, BM25/RRF et les juges locaux sur
+60 intentions et un meme instantane de 1 000 a 5 000 images. Voir
+[`docs/model-selection-benchmark.md`](docs/model-selection-benchmark.md) et le
+notebook `04_selection_modeles_locale.ipynb`.
 
 ## Architecture cible
 

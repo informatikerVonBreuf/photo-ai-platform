@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import os
 import uuid
+from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 from time import perf_counter
@@ -17,6 +18,7 @@ from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field, field_validator
 
 from .config import Settings, endpoint_host, is_private_host
+from .clustering import cluster_photos
 from .database import Database
 from .model_registry import ModelRegistryError, registry_capabilities
 from .query_concepts import concept_coverage
@@ -500,9 +502,46 @@ class PhotoMetadataUpdate(BaseModel):
         return normalized
 
 
+class PhotoFilterRequest(BaseModel):
+    library_id: str = Field(min_length=1, max_length=200)
+    shooting_ids: list[str] = Field(default_factory=list, max_length=100)
+    tags: list[str] = Field(default_factory=list, max_length=100)
+    created_from: datetime | None = None
+    created_to: datetime | None = None
+    orientation: Literal["any", "portrait", "landscape", "square"] = "any"
+    max_width: int | None = Field(default=None, gt=0)
+    max_height: int | None = Field(default=None, gt=0)
+    limit: int = Field(default=200, ge=1, le=1000)
+
+    @field_validator("library_id")
+    @classmethod
+    def normalize_library_id(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("library_id cannot be blank")
+        return normalized
+
+    @field_validator("shooting_ids", "tags")
+    @classmethod
+    def normalize_string_list(cls, value: list[str]) -> list[str]:
+        return list(dict.fromkeys(item.strip() for item in value if item.strip()))
+
+
 class PhotoLibraryAssignment(BaseModel):
     photo_ids: list[str] = Field(min_length=1, max_length=1000)
     library_id: str | None = Field(default=None, max_length=200)
+
+    @field_validator("photo_ids")
+    @classmethod
+    def validate_photo_ids(cls, value: list[str]) -> list[str]:
+        normalized = list(dict.fromkeys(item.strip() for item in value if item.strip()))
+        if not normalized:
+            raise ValueError("At least one photo id is required")
+        return normalized
+
+
+class PhotoShootingAssignment(BaseModel):
+    photo_ids: list[str] = Field(min_length=1, max_length=1000)
 
     @field_validator("photo_ids")
     @classmethod
@@ -593,6 +632,35 @@ async def list_photos(
     }
 
 
+@router.post("/api/v1/photos/filter")
+async def filter_photos(
+    request: Request,
+    payload: PhotoFilterRequest,
+) -> dict[str, object]:
+    if (
+        payload.created_from is not None
+        and payload.created_to is not None
+        and payload.created_from > payload.created_to
+    ):
+        raise HTTPException(status_code=422, detail="created_from must precede created_to")
+    database = database_from(request)
+    if not await asyncio.to_thread(database.library_exists, payload.library_id):
+        raise HTTPException(status_code=404, detail="Library not found")
+    photos = await asyncio.to_thread(
+        database.filter_photos,
+        library_id=payload.library_id,
+        shooting_ids=payload.shooting_ids,
+        tags=payload.tags,
+        created_from=payload.created_from,
+        created_to=payload.created_to,
+        orientation=payload.orientation,
+        max_width=payload.max_width,
+        max_height=payload.max_height,
+        limit=payload.limit,
+    )
+    return {"photos": photos, "count": len(photos)}
+
+
 @router.delete("/photos/unassigned")
 @router.delete("/api/v1/photos/unassigned")
 async def delete_unassigned_photos(request: Request) -> dict[str, int]:
@@ -647,6 +715,30 @@ async def assign_photos_to_library(
         "count": len(photos),
         "job_ids": job_ids,
     }
+
+
+@router.post("/shootings/{shooting_id}/photos")
+@router.post("/api/v1/shootings/{shooting_id}/photos")
+async def assign_photos_to_shooting(
+    request: Request,
+    shooting_id: str,
+    payload: PhotoShootingAssignment,
+) -> dict[str, object]:
+    database = database_from(request)
+    if not await asyncio.to_thread(database.shooting_exists, shooting_id):
+        raise HTTPException(status_code=404, detail="Shooting not found")
+    existing = await asyncio.to_thread(database.get_photos, payload.photo_ids)
+    missing = [photo_id for photo_id in payload.photo_ids if photo_id not in existing]
+    if missing:
+        raise HTTPException(status_code=404, detail={"message": "Some photos were not found", "photo_ids": missing})
+    photos = await asyncio.to_thread(
+        database.assign_photos_to_shooting,
+        payload.photo_ids,
+        shooting_id=shooting_id,
+    )
+    job_queue = queue_from(request)
+    job_ids = [await enqueue_ingest_job(database, job_queue, photo) for photo in photos]
+    return {"photos": photos, "count": len(photos), "job_ids": job_ids}
 
 
 @router.delete("/photos/{photo_id}")
@@ -713,6 +805,34 @@ class ShootingCreate(BaseModel):
         return normalized
 
 
+class ClusterRunRequest(BaseModel):
+    top_k: int = Field(default=5, ge=1, le=50)
+    threshold: float = Field(default=0.75, ge=-1.0, le=1.0)
+    limit: int = Field(default=2000, ge=1, le=10000)
+
+
+class ClusterUpdateRequest(BaseModel):
+    label: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=2000)
+
+
+class AssistantMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class AssistantRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    mode: Literal["techniques", "usages", "resultats", "problemes"] = "techniques"
+    history: list[AssistantMessage] = Field(default_factory=list, max_length=20)
+
+
+class FeedbackCreate(BaseModel):
+    feature: str = Field(min_length=1, max_length=100)
+    rating: int = Field(ge=0, le=5)
+    comment: str = Field(min_length=1, max_length=4000)
+
+
 @router.get("/shootings")
 @router.get("/api/v1/shootings")
 async def list_shootings(request: Request) -> dict[str, object]:
@@ -741,12 +861,148 @@ async def create_shooting(
 async def delete_shooting(
     request: Request,
     shooting_id: str,
-) -> dict[str, bool]:
+) -> dict[str, object]:
     database = database_from(request)
-    deleted = await asyncio.to_thread(database.delete_shooting, shooting_id)
-    if not deleted:
+    detached_photos = await asyncio.to_thread(database.delete_shooting, shooting_id)
+    if detached_photos is None or detached_photos is False:
         raise HTTPException(status_code=404, detail="Shooting not found")
-    return {"ok": True}
+    job_ids = []
+    if isinstance(detached_photos, list):
+        job_queue = queue_from(request)
+        for photo in detached_photos:
+            job_ids.append(await enqueue_ingest_job(database, job_queue, photo))
+    return {"ok": True, "reindex_job_ids": job_ids}
+
+
+@router.post("/shootings/{shooting_id}/cluster/run")
+@router.post("/api/v1/shootings/{shooting_id}/cluster/run")
+async def run_shooting_clustering(
+    request: Request,
+    shooting_id: str,
+    payload: ClusterRunRequest,
+) -> dict[str, Any]:
+    database = database_from(request)
+    retrieval = retrieval_from(request)
+    if not await asyncio.to_thread(database.shooting_exists, shooting_id):
+        raise HTTPException(status_code=404, detail="Shooting not found")
+    if retrieval is None:
+        raise HTTPException(status_code=503, detail="Vector retrieval is not enabled")
+    photos = await asyncio.to_thread(
+        database.list_cluster_candidates,
+        shooting_id,
+        limit=payload.limit,
+    )
+    if not photos:
+        raise HTTPException(status_code=409, detail="No indexed photos in this shooting")
+    vectors = await retrieval.fetch_vectors([str(photo["id"]) for photo in photos])
+    missing = len(photos) - len(vectors)
+    if not vectors:
+        raise HTTPException(status_code=409, detail="No image vectors found for this shooting")
+    clusters = cluster_photos(
+        photos,
+        vectors,
+        top_k=payload.top_k,
+        threshold=payload.threshold,
+    )
+    await asyncio.to_thread(database.replace_clusters, shooting_id, clusters)
+    result = await asyncio.to_thread(database.get_cluster_result, shooting_id)
+    return {
+        "shooting_id": shooting_id,
+        "algorithm": "category_mutual_knn",
+        "indexed_photo_count": len(photos),
+        "clustered_photo_count": len(vectors),
+        "missing_vector_count": missing,
+        "clusters": result,
+    }
+
+
+@router.get("/shootings/{shooting_id}/cluster/result")
+@router.get("/api/v1/shootings/{shooting_id}/cluster/result")
+async def get_shooting_clusters(request: Request, shooting_id: str) -> dict[str, Any]:
+    database = database_from(request)
+    if not await asyncio.to_thread(database.shooting_exists, shooting_id):
+        raise HTTPException(status_code=404, detail="Shooting not found")
+    clusters = await asyncio.to_thread(database.get_cluster_result, shooting_id)
+    return {"shooting_id": shooting_id, "clusters": clusters}
+
+
+@router.patch("/shootings/{shooting_id}/cluster/{cluster_id}")
+@router.patch("/api/v1/shootings/{shooting_id}/cluster/{cluster_id}")
+async def patch_shooting_cluster(
+    request: Request,
+    shooting_id: str,
+    cluster_id: str,
+    payload: ClusterUpdateRequest,
+) -> dict[str, Any]:
+    if payload.label is None and payload.description is None:
+        raise HTTPException(status_code=422, detail="Nothing to update")
+    database = database_from(request)
+    cluster = await asyncio.to_thread(
+        database.update_cluster,
+        shooting_id,
+        cluster_id,
+        label=payload.label.strip() if payload.label else None,
+        description=payload.description.strip() if payload.description is not None else None,
+    )
+    if cluster is None:
+        raise HTTPException(status_code=404, detail="Cluster not found")
+    return cluster
+
+
+@router.get("/shootings/{shooting_id}/cluster/export")
+@router.get("/api/v1/shootings/{shooting_id}/cluster/export")
+async def export_shooting_clusters(
+    request: Request,
+    shooting_id: str,
+    format: Literal["json"] = Query(default="json"),
+) -> dict[str, Any]:
+    del format
+    return await get_shooting_clusters(request, shooting_id)
+
+
+@router.get("/shootings/{shooting_id}/cluster/{cluster_id}/export")
+@router.get("/api/v1/shootings/{shooting_id}/cluster/{cluster_id}/export")
+async def export_shooting_cluster(
+    request: Request,
+    shooting_id: str,
+    cluster_id: str,
+    format: Literal["json"] = Query(default="json"),
+) -> dict[str, Any]:
+    del format
+    payload = await get_shooting_clusters(request, shooting_id)
+    cluster = next((item for item in payload["clusters"] if item["id"] == cluster_id), None)
+    if cluster is None:
+        raise HTTPException(status_code=404, detail="Cluster not found")
+    return {"shooting_id": shooting_id, "cluster": cluster}
+
+
+@router.post("/assistant")
+@router.post("/api/v1/assistant")
+async def ask_local_assistant(request: Request, payload: AssistantRequest) -> dict[str, str]:
+    assistant = getattr(request.app.state, "assistant", None)
+    if assistant is None:
+        raise HTTPException(status_code=503, detail="Local assistant is not enabled")
+    try:
+        reply = await assistant.ask(
+            payload.message.strip(),
+            mode=payload.mode,
+            history=[item.model_dump() for item in payload.history],
+        )
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail=f"Local assistant unavailable: {exc}") from exc
+    return {"reply": reply, "mode": payload.mode}
+
+
+@router.post("/ratings", status_code=201)
+@router.post("/api/v1/ratings", status_code=201)
+async def create_feedback(request: Request, payload: FeedbackCreate) -> dict[str, Any]:
+    database = database_from(request)
+    return await asyncio.to_thread(
+        database.create_feedback,
+        feature=payload.feature.strip(),
+        rating=payload.rating,
+        comment=payload.comment.strip(),
+    )
 
 
 @router.get("/jobs/{job_id}")

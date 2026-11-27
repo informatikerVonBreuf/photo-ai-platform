@@ -49,7 +49,7 @@ export default function ClusterModal({
           ))}
         </div>
 
-        <div className="clusterModalActions">
+        {onSaveShooting ? <div className="clusterModalActions">
           <button
             className="btn primary"
             type="button"
@@ -58,7 +58,7 @@ export default function ClusterModal({
           >
             Enregistrer le shooting
           </button>
-        </div>
+        </div> : null}
       </div>
     </Modal>
   );

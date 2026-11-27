@@ -267,13 +267,17 @@ def main() -> None:
                 or (
                     complex_search is not None
                     and (
-                        complex_search["results"][0]["id"] != photo["id"]
+                        not complex_search["results"]
+                        or complex_search["results"][0]["id"] != photo["id"]
                         or not report["complex_prompt_truncated"]
                     )
                 )
                 or (
                     image_search is not None
-                    and image_search["results"][0]["id"] != photo["id"]
+                    and (
+                        not image_search["results"]
+                        or image_search["results"][0]["id"] != photo["id"]
+                    )
                 )
             ):
                 raise RuntimeError(f"Smoke assertions failed: {report}")

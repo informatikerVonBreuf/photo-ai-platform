@@ -419,6 +419,81 @@ class Database:
             ).fetchall()
             return [dict(row) for row in rows]
 
+    def filter_photos(
+        self,
+        *,
+        library_id: str,
+        shooting_ids: list[str],
+        tags: list[str],
+        created_from: Any | None,
+        created_to: Any | None,
+        orientation: str,
+        max_width: int | None,
+        max_height: int | None,
+        limit: int,
+    ) -> list[dict[str, Any]]:
+        """Return catalog photos matching explicit metadata filters."""
+        with self.pool.connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT
+                    p.id, p.url, p.original_filename, p.content_type,
+                    p.byte_size, p.width, p.height, p.caption, p.tags,
+                    p.metadata, p.status, p.library_id, p.shooting_id,
+                    p.created_at, p.updated_at,
+                    l.name AS library_name,
+                    s.name AS shooting_name
+                FROM photos p
+                LEFT JOIN libraries l ON l.id = p.library_id
+                LEFT JOIN shootings s ON s.id = p.shooting_id
+                WHERE p.library_id = %(library_id)s
+                  AND (
+                        cardinality(CAST(%(shooting_ids)s AS TEXT[])) = 0
+                        OR p.shooting_id = ANY(%(shooting_ids)s)
+                      )
+                  AND (
+                        cardinality(CAST(%(tags)s AS TEXT[])) = 0
+                        OR p.tags @> %(tags)s
+                      )
+                  AND (
+                        CAST(%(created_from)s AS TIMESTAMPTZ) IS NULL
+                        OR p.created_at >= %(created_from)s
+                      )
+                  AND (
+                        CAST(%(created_to)s AS TIMESTAMPTZ) IS NULL
+                        OR p.created_at <= %(created_to)s
+                      )
+                  AND (
+                        %(orientation)s = 'any'
+                        OR (%(orientation)s = 'portrait' AND p.height > p.width)
+                        OR (%(orientation)s = 'landscape' AND p.width > p.height)
+                        OR (%(orientation)s = 'square' AND p.width = p.height)
+                      )
+                  AND (
+                        CAST(%(max_width)s AS INTEGER) IS NULL
+                        OR p.width <= %(max_width)s
+                      )
+                  AND (
+                        CAST(%(max_height)s AS INTEGER) IS NULL
+                        OR p.height <= %(max_height)s
+                      )
+                ORDER BY p.created_at DESC
+                LIMIT %(limit)s
+                """,
+                {
+                    "library_id": library_id,
+                    "shooting_ids": shooting_ids,
+                    "tags": tags,
+                    "created_from": created_from,
+                    "created_to": created_to,
+                    "orientation": orientation,
+                    "max_width": max_width,
+                    "max_height": max_height,
+                    "limit": limit,
+                },
+            ).fetchall()
+            return [dict(row) for row in rows]
+
     def update_photo_metadata(
         self,
         photo_id: str,
@@ -485,6 +560,32 @@ class Database:
             ).fetchall()
             return [dict(row) for row in rows]
 
+    def assign_photos_to_shooting(
+        self,
+        photo_ids: list[str],
+        *,
+        shooting_id: str,
+    ) -> list[dict[str, Any]]:
+        """Assign photos to a shooting and refresh vector payloads through ingestion."""
+        with self.pool.connection() as connection:
+            rows = connection.execute(
+                """
+                UPDATE photos p
+                SET shooting_id = %(shooting_id)s,
+                    library_id = COALESCE(s.library_id, p.library_id),
+                    status = 'STORED',
+                    embedding_model = NULL,
+                    embedding_revision = NULL,
+                    updated_at = now()
+                FROM shootings s
+                WHERE s.id = %(shooting_id)s
+                  AND p.id = ANY(%(photo_ids)s)
+                RETURNING p.*
+                """,
+                {"shooting_id": shooting_id, "photo_ids": photo_ids},
+            ).fetchall()
+            return [dict(row) for row in rows]
+
     def list_library_photo_files(self, library_id: str) -> list[dict[str, Any]]:
         with self.pool.connection() as connection:
             rows = connection.execute(
@@ -545,6 +646,18 @@ class Database:
             counts["TOTAL"] = sum(counts.values())
             return counts
 
+    def create_feedback(self, *, feature: str, rating: int, comment: str) -> dict[str, Any]:
+        with self.pool.connection() as connection:
+            row = connection.execute(
+                """
+                INSERT INTO feedback (feature, rating, comment)
+                VALUES (%s, %s, %s)
+                RETURNING id, feature, rating, comment, created_at
+                """,
+                (feature, rating, comment),
+            ).fetchone()
+            return dict(row)
+
     def create_shooting(
         self,
         *,
@@ -576,13 +689,152 @@ class Database:
             ).fetchall()
             return [dict(row) for row in rows]
 
-    def delete_shooting(self, shooting_id: str) -> bool:
+    def delete_shooting(self, shooting_id: str) -> list[dict[str, Any]] | None:
         with self.pool.connection() as connection:
-            result = connection.execute(
-                "DELETE FROM shootings WHERE id = %s",
+            with connection.transaction():
+                exists = connection.execute(
+                    "SELECT 1 FROM shootings WHERE id = %s",
+                    (shooting_id,),
+                ).fetchone()
+                if exists is None:
+                    return None
+                photos = connection.execute(
+                    """
+                    UPDATE photos
+                    SET shooting_id = NULL, status = 'STORED',
+                        embedding_model = NULL, embedding_revision = NULL,
+                        updated_at = now()
+                    WHERE shooting_id = %s
+                    RETURNING *
+                    """,
+                    (shooting_id,),
+                ).fetchall()
+                connection.execute("DELETE FROM shootings WHERE id = %s", (shooting_id,))
+                return [dict(row) for row in photos]
+
+    def shooting_exists(self, shooting_id: str) -> bool:
+        with self.pool.connection() as connection:
+            return connection.execute(
+                "SELECT 1 FROM shootings WHERE id = %s",
                 (shooting_id,),
-            )
-            return result.rowcount > 0
+            ).fetchone() is not None
+
+    def list_cluster_candidates(
+        self,
+        shooting_id: str,
+        *,
+        limit: int = 2000,
+    ) -> list[dict[str, Any]]:
+        """Return indexed photos eligible for clustering in one shooting."""
+        with self.pool.connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, url, original_filename, content_type, width, height,
+                       caption, tags, metadata, library_id, shooting_id
+                FROM photos
+                WHERE shooting_id = %s AND status = 'INDEXED'
+                ORDER BY created_at, id
+                LIMIT %s
+                """,
+                (shooting_id, limit),
+            ).fetchall()
+            return [dict(row) for row in rows]
+
+    def replace_clusters(
+        self,
+        shooting_id: str,
+        clusters: list[dict[str, Any]],
+    ) -> None:
+        """Atomically replace the computed clustering for a shooting."""
+        with self.pool.connection() as connection:
+            with connection.transaction():
+                connection.execute("DELETE FROM clusters WHERE shooting_id = %s", (shooting_id,))
+                for cluster in clusters:
+                    row = connection.execute(
+                        """
+                        INSERT INTO clusters (shooting_id, label, description, metadata)
+                        VALUES (%s, %s, %s, %s)
+                        RETURNING id
+                        """,
+                        (
+                            shooting_id,
+                            cluster["label"],
+                            cluster.get("description", ""),
+                            Jsonb({
+                                "algorithm": "category_mutual_knn",
+                                "confidence": cluster.get("confidence"),
+                            }),
+                        ),
+                    ).fetchone()
+                    cluster_id = str(row["id"])
+                    for photo in cluster["photos"]:
+                        connection.execute(
+                            """
+                            INSERT INTO cluster_photos
+                                (cluster_id, photo_id, confidence, assignment_source)
+                            VALUES (%s, %s, %s, 'algorithm')
+                            """,
+                            (cluster_id, str(photo["id"]), cluster.get("confidence")),
+                        )
+
+    def get_cluster_result(self, shooting_id: str) -> list[dict[str, Any]]:
+        with self.pool.connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT c.id AS cluster_id, c.label, c.description, c.metadata,
+                       p.id, p.url, p.original_filename, p.content_type,
+                       p.width, p.height, p.caption, p.tags, p.library_id,
+                       p.shooting_id, cp.confidence
+                FROM clusters c
+                LEFT JOIN cluster_photos cp ON cp.cluster_id = c.id
+                LEFT JOIN photos p ON p.id = cp.photo_id
+                WHERE c.shooting_id = %s
+                ORDER BY c.created_at, c.id, p.created_at, p.id
+                """,
+                (shooting_id,),
+            ).fetchall()
+        grouped: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            cluster_id = str(row["cluster_id"])
+            cluster = grouped.setdefault(cluster_id, {
+                "id": cluster_id,
+                "theme": row["label"],
+                "label": row["label"],
+                "description": row["description"],
+                "confidence": (row["metadata"] or {}).get("confidence"),
+                "photos": [],
+            })
+            if row["id"] is not None:
+                photo = dict(row)
+                for key in ("cluster_id", "label", "description"):
+                    photo.pop(key, None)
+                photo.pop("metadata", None)
+                cluster["photos"].append(photo)
+        for cluster in grouped.values():
+            cluster["count"] = len(cluster["photos"])
+        return list(grouped.values())
+
+    def update_cluster(
+        self,
+        shooting_id: str,
+        cluster_id: str,
+        *,
+        label: str | None,
+        description: str | None,
+    ) -> dict[str, Any] | None:
+        with self.pool.connection() as connection:
+            row = connection.execute(
+                """
+                UPDATE clusters
+                SET label = COALESCE(%s, label),
+                    description = COALESCE(%s, description),
+                    updated_at = now()
+                WHERE id = %s AND shooting_id = %s
+                RETURNING id, shooting_id, label, description, metadata
+                """,
+                (label, description, cluster_id, shooting_id),
+            ).fetchone()
+            return dict(row) if row else None
 
     def lexical_search(
         self,

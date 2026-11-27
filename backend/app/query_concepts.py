@@ -187,5 +187,11 @@ def concept_coverage(
     tokens = searchable_item_tokens(item)
     matched = sum(bool(concept & tokens) for concept in concepts)
     total = len(concepts)
-    minimum = total if total <= 3 else ceil(total * 0.6)
+    # Long natural-language prompts often contain stylistic context in
+    # addition to the actual subject (for example "documentary", "natural
+    # light", then "red square photograph"). Requiring 60% of every unique
+    # token makes lexical evidence reject an otherwise exact subject match.
+    # Three independent concepts remain strict enough to reject one-word
+    # coincidences without turning prompt length into an accidental filter.
+    minimum = total if total <= 3 else min(3, ceil(total * 0.6))
     return matched, total, minimum

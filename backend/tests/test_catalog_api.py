@@ -82,6 +82,28 @@ class FakeCatalogDatabase:
             }
         ]
 
+    def filter_photos(self, **filters: Any) -> list[dict[str, Any]]:
+        assert filters == {
+            "library_id": "library-1",
+            "shooting_ids": ["shooting-1"],
+            "tags": ["portrait", "studio"],
+            "created_from": None,
+            "created_to": None,
+            "orientation": "portrait",
+            "max_width": 2400,
+            "max_height": 3600,
+            "limit": 50,
+        }
+        return [
+            {
+                "id": "photo-1",
+                "original_filename": "portrait.jpg",
+                "width": 2000,
+                "height": 3000,
+                "tags": ["portrait", "studio"],
+            }
+        ]
+
     def update_photo_metadata(
         self,
         photo_id: str,
@@ -130,6 +152,22 @@ def test_catalog_and_index_status_routes(tmp_path: Path) -> None:
         photos = client.get("/photos?library_id=library-1&limit=25")
         assert photos.status_code == 200
         assert photos.json()["photos"][0]["status"] == "INDEXED"
+
+        filtered = client.post(
+            "/api/v1/photos/filter",
+            json={
+                "library_id": "library-1",
+                "shooting_ids": ["shooting-1"],
+                "tags": [" portrait ", "studio"],
+                "orientation": "portrait",
+                "max_width": 2400,
+                "max_height": 3600,
+                "limit": 50,
+            },
+        )
+        assert filtered.status_code == 200
+        assert filtered.json()["count"] == 1
+        assert filtered.json()["photos"][0]["id"] == "photo-1"
 
         updated = client.patch(
             "/photos/photo-1",

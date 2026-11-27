@@ -6,11 +6,15 @@ matplotlib
 pandas
 scikit-learn
 tqdm
+psutil
 
 # Local multimodal retrieval
 torch==2.13.0
 torchvision==0.28.0
-transformers
+# Florence-2 remote code and SigLIP 2 checkpoint are validated against 4.49.
+transformers==4.49.0
+einops
+sentencepiece
 sentence-transformers
 open_clip_torch==3.3.0
 rank-bm25

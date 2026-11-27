@@ -141,12 +141,7 @@ function UploadZone() {
   const handleUploadClick = async () => {
     const allFiles = shoots.flatMap((s) => s.files);
     if (!allFiles.length) return;
-    const data = await uploadImages(allFiles);
-    console.log("Upload terminé:", data);
-    console.log("Préparation upload :");
-    console.log("Nombre total de photos :", totalFilesCount);
-    console.log("Taille totale (bytes) :", totalBytes);
-    console.log("Taille totale (formatée) :", totalSizeLabel);
+    await uploadImages(allFiles);
 
   };
 

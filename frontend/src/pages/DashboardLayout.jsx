@@ -4,10 +4,10 @@ import WelcomeHeader from "../ui/WelcomeHeader";
 import { 
   Books, 
   MagnifyingGlass, 
-  Image, 
-  Sliders, 
-  GridFour, 
-  Robot 
+  Image,
+  Sliders,
+  CirclesThreePlus,
+  ChatCircleDots
 } from "@phosphor-icons/react";
 
 const NAV = [
@@ -15,8 +15,8 @@ const NAV = [
   { to: "/app/search-text", label: "Recherche texte", icon: <MagnifyingGlass size={18} />, tone: "tone-text", color: "#ff8686" },
   { to: "/app/search-image", label: "Recherche image", icon: <Image size={18} />, tone: "tone-image", color: "#b0ffbd" },
   { to: "/app/filters", label: "Filtres avancés", icon: <Sliders size={18} />, tone: "tone-filters", color: "#83e4ff" },
-  { to: "/app/clustering", label: "Tri automatique", icon: <GridFour size={18} />, tone: "tone-cluster", color: "#fff67a" },
-  { to: "/app/assistant", label: "Assistant IA", icon: <Robot size={18} />, tone: "tone-assistant", color: "#ea8aff" },
+  { to: "/app/clustering", label: "Tri automatique", icon: <CirclesThreePlus size={18} />, tone: "tone-clustering", color: "#d5a6ff" },
+  { to: "/app/assistant", label: "Assistant local", icon: <ChatCircleDots size={18} />, tone: "tone-assistant", color: "#ffc783" },
 ];
 
 function getTone(pathname) {

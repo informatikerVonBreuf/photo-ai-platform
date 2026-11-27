@@ -1,8 +1,6 @@
 // src/api/client.js
-import { MOCK_CLUSTER_RESULT, MOCK_SHOOTINGS } from "./mockData";
-
-const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
-const USE_MOCK = (import.meta.env.VITE_USE_MOCK || "false") === "true";
+const ENV = import.meta.env || {};
+const API_BASE = (ENV.VITE_API_BASE || "").replace(/\/$/, "");
 
 function apiMediaUrl(value) {
   if (!value || /^(https?:|blob:|data:)/i.test(value)) return value;
@@ -161,8 +159,6 @@ export async function searchImages({
     imageFiles.forEach((file) => formData.append("images", file));
   }
 
-  if (USE_MOCK) return { results: [] };
-
   const response = await request("/api/v1/search", {
     method: "POST",
     body: formData,
@@ -178,11 +174,6 @@ export async function uploadImages(files, { libraryId } = {}) {
     formData.append("library_id", libraryId);
   }
 
-  if (USE_MOCK) {
-    console.log("uploadImages payload prêt :", files, { libraryId });
-    return { images: [] };
-  }
-
   const response = await request("/api/v1/photos/upload", {
     method: "POST",
     body: formData,
@@ -195,14 +186,10 @@ export async function uploadImages(files, { libraryId } = {}) {
  * LIBRARIES / PHOTOS / INDEXING
  * ========================================================= */
 export async function listLibraries() {
-  if (USE_MOCK) return { libraries: [] };
   return await request("/api/v1/libraries", { method: "GET", timeoutMs: 30000 });
 }
 
 export async function createLibrary(payload) {
-  if (USE_MOCK) {
-    return { id: `mock_library_${Date.now()}`, ...payload, status: "READY" };
-  }
   return await request("/api/v1/libraries", {
     method: "POST",
     body: payload,
@@ -211,7 +198,6 @@ export async function createLibrary(payload) {
 }
 
 export async function deleteLibrary(libraryId) {
-  if (USE_MOCK) return { ok: true };
   return await request(`/api/v1/libraries/${encodeURIComponent(libraryId)}`, {
     method: "DELETE",
     timeoutMs: 30000,
@@ -219,9 +205,6 @@ export async function deleteLibrary(libraryId) {
 }
 
 export async function assignPhotosToLibrary(photoIds, libraryId) {
-  if (USE_MOCK) {
-    return { photos: [], count: photoIds.length, job_ids: [] };
-  }
   return await request("/api/v1/photos/assign", {
     method: "POST",
     body: {
@@ -233,7 +216,6 @@ export async function assignPhotosToLibrary(photoIds, libraryId) {
 }
 
 export async function deletePhoto(photoId) {
-  if (USE_MOCK) return { deleted: 1, files_deleted: 0 };
   return await request(`/api/v1/photos/${encodeURIComponent(photoId)}`, {
     method: "DELETE",
     timeoutMs: 60000,
@@ -241,7 +223,6 @@ export async function deletePhoto(photoId) {
 }
 
 export async function clearLibraryPhotos(libraryId) {
-  if (USE_MOCK) return { deleted: 0, files_deleted: 0 };
   return await request(
     `/api/v1/libraries/${encodeURIComponent(libraryId)}/photos`,
     {
@@ -252,7 +233,6 @@ export async function clearLibraryPhotos(libraryId) {
 }
 
 export async function clearUnassignedPhotos() {
-  if (USE_MOCK) return { deleted: 0, files_deleted: 0 };
   return await request("/api/v1/photos/unassigned", {
     method: "DELETE",
     timeoutMs: 60000,
@@ -266,7 +246,6 @@ export async function listPhotos({
   limit = 500,
   offset = 0,
 } = {}) {
-  if (USE_MOCK) return { photos: [], count: 0, limit, offset };
   const params = new URLSearchParams({
     limit: String(limit),
     offset: String(offset),
@@ -285,34 +264,29 @@ export async function listPhotos({
 }
 
 export async function getIndexStatus() {
-  if (USE_MOCK) {
-    return {
-      counts: { TOTAL: 0 },
-      indexer_enabled: false,
-      searchable: 0,
-      pending: 0,
-      failed: 0,
-    };
-  }
   return await request("/api/v1/index/status", {
     method: "GET",
     timeoutMs: 30000,
   });
 }
 
-export async function askAssistant(message) {
-  const formData = new FormData();
-  formData.append("message", message);
-
-  if (USE_MOCK) {
-    console.log("askAssistant payload prêt :", message);
-    return { reply: "Réponse factice de l'assistant (stub)." };
-  }
-
-  return await request("/assistant", {
+export async function filterPhotos(filters) {
+  const response = await request("/api/v1/photos/filter", {
     method: "POST",
-    body: formData,
-    timeoutMs: 60000,
+    body: filters,
+    timeoutMs: 30000,
+  });
+  return {
+    ...response,
+    photos: (response?.photos || []).map(normalizePhoto),
+  };
+}
+
+export async function askAssistant(message, mode = "techniques", history = []) {
+  return await request("/api/v1/assistant", {
+    method: "POST",
+    body: { message, mode, history },
+    timeoutMs: 300000,
   });
 }
 
@@ -326,11 +300,6 @@ export async function submitRatingComment({ featureName, rating, comment }) {
     comment,
   };
 
-  if (USE_MOCK) {
-    console.log("submitRatingComment mock", payload);
-    return { ok: true };
-  }
-
   return await request("/ratings", {
     method: "POST",
     body: payload,
@@ -342,31 +311,29 @@ export async function submitRatingComment({ featureName, rating, comment }) {
  * SHOOTINGS
  * ========================================================= */
 export async function listShootings() {
-  if (USE_MOCK) return { shootings: MOCK_SHOOTINGS };
   return await request("/api/v1/shootings", { method: "GET", timeoutMs: 30000 });
 }
 
-/** (Optionnel utile plus tard) */
 export async function createShooting(payload) {
-  if (USE_MOCK) {
-    return { id: `mock_${Date.now()}`, ...payload, status: "UPLOADING" };
-  }
   return await request("/api/v1/shootings", { method: "POST", body: payload, timeoutMs: 30000 });
 }
 
 export async function deleteShooting(shootingId) {
-  if (USE_MOCK) return { ok: true };
   return await request(`/api/v1/shootings/${shootingId}`, { method: "DELETE", timeoutMs: 30000 });
+}
+
+export async function assignPhotosToShooting(photoIds, shootingId) {
+  return await request(`/api/v1/shootings/${encodeURIComponent(shootingId)}/photos`, {
+    method: "POST",
+    body: { photo_ids: photoIds },
+    timeoutMs: 60000,
+  });
 }
 
 /** =========================================================
  * CLUSTERING
  * ========================================================= */
 export async function runClustering(shootingId, params = {}) {
-  if (USE_MOCK) {
-    return { job_id: `mock_job_${shootingId}_${Date.now()}` };
-  }
-
   return await request(`/shootings/${shootingId}/cluster/run`, {
     method: "POST",
     body: params,
@@ -375,18 +342,10 @@ export async function runClustering(shootingId, params = {}) {
 }
 
 export async function getJob(jobId) {
-  if (USE_MOCK) {
-    return { status: "DONE", progress: 1.0, message: "Clustering terminé (mock)" };
-  }
-
   return await request(`/api/v1/jobs/${jobId}`, { method: "GET", timeoutMs: 30000 });
 }
 
 export async function getClusterResult(shootingId) {
-  if (USE_MOCK) {
-    return { ...MOCK_CLUSTER_RESULT, shooting_id: shootingId };
-  }
-
   return await request(`/shootings/${shootingId}/cluster/result`, {
     method: "GET",
     timeoutMs: 60000,
@@ -394,11 +353,6 @@ export async function getClusterResult(shootingId) {
 }
 
 export async function updateCluster(shootingId, clusterId, payload) {
-  if (USE_MOCK) {
-    console.log("updateCluster mock", { shootingId, clusterId, payload });
-    return { ok: true };
-  }
-
   return await request(`/shootings/${shootingId}/cluster/${clusterId}`, {
     method: "PATCH",
     body: payload,
@@ -408,11 +362,6 @@ export async function updateCluster(shootingId, clusterId, payload) {
 
 /** Exports (JSON/CSV/ZIP etc.) */
 export async function exportClusters(shootingId, format = "json", clusterId = null) {
-  if (USE_MOCK) {
-    const data = { ...MOCK_CLUSTER_RESULT, shooting_id: shootingId };
-    return new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  }
-
   const path =
     clusterId == null
       ? `/shootings/${shootingId}/cluster/export?format=${format}`

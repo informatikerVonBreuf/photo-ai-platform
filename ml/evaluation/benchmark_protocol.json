@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "name": "photo-ai-local-cpu-model-selection-v1",
+  "hardware_class": {
+    "cpu": "AMD Ryzen 5 7520U",
+    "ram_gib": 8,
+    "gpu": false
+  },
+  "dataset_policy": {
+    "minimum_images": 1000,
+    "recommended_images": 5000,
+    "candidate_pool_depth_per_run": 50,
+    "human_grades": {
+      "0": "not relevant",
+      "1": "partially relevant",
+      "2": "directly satisfies every visible requirement"
+    },
+    "splits": {
+      "calibration": 0.4,
+      "test": 0.6
+    },
+    "rules": [
+      "Annotators must not see model names or scores.",
+      "The qrels test split must never be used to tune thresholds.",
+      "An empty relevance map is valid only when annotation_status is complete.",
+      "Metric cutoffs do not impose a fixed product result count.",
+      "Every model indexes the exact same image snapshot."
+    ]
+  },
+  "experiments": [
+    {
+      "id": "A_tinyclip",
+      "retrieval": ["tinyclip_multimodal"],
+      "purpose": "Current low-memory baseline"
+    },
+    {
+      "id": "B_siglip2",
+      "retrieval": ["siglip2_multimodal"],
+      "purpose": "Direct multimodal challenger"
+    },
+    {
+      "id": "C_hybrid_structured",
+      "retrieval": ["siglip2_multimodal", "visual_document_dense", "bm25"],
+      "fusion": "rrf",
+      "metadata_filters_first": true,
+      "purpose": "Primary production candidate"
+    },
+    {
+      "id": "D_text_judge",
+      "retrieval": ["siglip2_multimodal", "visual_document_dense", "bm25"],
+      "fusion": "rrf",
+      "query_parser": "qwen3_1_7b_local",
+      "reranker": "multilingual_cross_encoder",
+      "purpose": "Test a text-only judge over structured visual evidence"
+    },
+    {
+      "id": "E_visual_judge",
+      "retrieval": ["siglip2_multimodal", "visual_document_dense", "bm25"],
+      "fusion": "rrf",
+      "visual_judge": "smolvlm_500m_local",
+      "judge_scope": "all pooled survivors offline; uncertainty routing only after calibration",
+      "purpose": "Measure the marginal quality and CPU cost of reading pixels again"
+    }
+  ],
+  "metrics": {
+    "ranking": [
+      "precision_at_5",
+      "recall_at_5",
+      "recall_at_10",
+      "recall_at_20",
+      "recall_at_50",
+      "average_precision",
+      "ndcg_at_10"
+    ],
+    "variable_output": ["precision", "recall", "f1", "no_match_accuracy"],
+    "stages": ["candidate_count", "stage_recall", "relevant_lost_since_previous"],
+    "operations": [
+      "index_seconds_per_image",
+      "query_latency_p50_ms",
+      "query_latency_p95_ms",
+      "peak_rss_mib",
+      "model_load_seconds",
+      "index_bytes_per_image",
+      "structured_output_success_rate"
+    ],
+    "slices": [
+      "objects",
+      "actions_relations",
+      "bilingual",
+      "metadata",
+      "image_similarity",
+      "negation",
+      "counting",
+      "no_match"
+    ]
+  },
+  "decision_gates": {
+    "candidate_recall_at_50_min": 0.95,
+    "final_recall_min": 0.9,
+    "no_match_accuracy_min": 0.9,
+    "online_peak_rss_mib_max": 4096,
+    "indexing_peak_rss_mib_max": 5632,
+    "interactive_without_judge_p95_ms_max": 2000,
+    "judge_recall_loss_max": 0.02,
+    "visual_judge_min_precision_gain": 0.05
+  }
+}
