@@ -34,7 +34,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="ex: choun@email.com"
+                placeholder="ex: prenom.nom@exemple.fr"
               />
             </label>
             <div className="mutedSmall">

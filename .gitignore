@@ -19,8 +19,9 @@ node_modules/
 .next/
 dist/
 
-# Data / models
-data/images/val2017
+# Data / models (restore with scripts/download_coco_val2017.py)
+/data/
+notebooks/data/images/
 datasets/
 models/
 *.pt
