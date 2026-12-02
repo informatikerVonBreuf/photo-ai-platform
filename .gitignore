@@ -53,3 +53,6 @@ ml/evaluation/local/
 
 # infra 
 infra/.env.docker
+
+# Local TLS-inspection roots (scripts/build_ca_bundle.py)
+infra/certs/*.pem
