@@ -23,7 +23,6 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
-
 RUNTIME_KIND = os.getenv("EMBEDDING_RUNTIME", "transformers_clip")
 MODEL_NAME = os.getenv(
     "EMBEDDING_MODEL_NAME",

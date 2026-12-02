@@ -24,9 +24,9 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from backend.app.cloud_vlm import GeminiVlmJudgeClient  # noqa: E402
-from backend.app.enrichment import GeminiEnrichmentClient  # noqa: E402
-from backend.app.vlm import VlmCandidate  # noqa: E402
+from backend.app.cloud_vlm import GeminiVlmJudgeClient
+from backend.app.enrichment import GeminiEnrichmentClient
+from backend.app.vlm import VlmCandidate
 
 DEFAULT_IMAGES = ROOT / "notebooks" / "data" / "images" / "val2017"
 BASE_URL = "https://generativelanguage.googleapis.com"

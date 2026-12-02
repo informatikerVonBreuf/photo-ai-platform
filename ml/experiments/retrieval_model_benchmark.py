@@ -19,7 +19,6 @@ if str(ROOT) not in sys.path:
 from ml.evaluation.benchmark_contract import load_json, validate_suite
 from ml.evaluation.retrieval_metrics import latency_percentiles
 
-
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 COPY_SUFFIX_PATTERN = re.compile(r"\s+-\s+copie(?:\s+\(\d+\))?$", re.IGNORECASE)
 MODEL_PROFILES = {

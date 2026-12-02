@@ -331,7 +331,6 @@ CONCEPT_ALIASES = {
     "table": "table",
     "tennis": "tennis",
     "train": "train",
-    "trains": "train",
     "velo": "bicycle",
     "velos": "bicycle",
     "voiture": "car",
@@ -895,8 +894,8 @@ def encode_text_queries_open_clip(
     batch_size: int,
 ) -> tuple[np.ndarray | None, dict[str, object]]:
     try:
-        import torch
         import open_clip
+        import torch
     except ImportError as exc:
         return None, {"enabled": False, "error": f"missing dependency: {exc}"}
 

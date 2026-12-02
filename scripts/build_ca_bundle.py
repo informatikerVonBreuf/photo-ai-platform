@@ -20,7 +20,6 @@ from pathlib import Path
 
 import certifi
 
-
 CERTS_DIR = Path(__file__).resolve().parents[1] / "infra" / "certs"
 OUTPUT = CERTS_DIR / "ca-bundle.pem"
 

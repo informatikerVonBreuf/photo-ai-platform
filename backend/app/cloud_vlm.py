@@ -22,7 +22,6 @@ from .enrichment import (
 )
 from .vlm import VlmCandidate, VlmJudgement, VlmResponseError
 
-
 JUDGE_INSTRUCTION = (
     "You are a strict image-search verifier. Inspect each image itself and "
     "decide whether it directly satisfies the user query. Required objects, "

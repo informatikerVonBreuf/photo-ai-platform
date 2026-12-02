@@ -17,8 +17,9 @@ from fastapi.responses import JSONResponse
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field, field_validator
 
-from .config import Settings, endpoint_host, is_private_host
+from .cloud_vlm import GeminiVlmJudgeClient
 from .clustering import cluster_photos
+from .config import Settings, endpoint_host, is_private_host
 from .database import Database
 from .model_registry import ModelRegistryError, registry_capabilities
 from .query_concepts import concept_coverage
@@ -28,9 +29,7 @@ from .retrieval import (
     filter_by_score_margin,
     reciprocal_rank_fusion,
 )
-from .cloud_vlm import GeminiVlmJudgeClient
 from .vlm import LocalVlmJudgeClient, VlmCandidate
-
 
 router = APIRouter()
 CHUNK_SIZE = 1024 * 1024

@@ -53,12 +53,15 @@ def validate_suite(payload: Mapping[str, Any]) -> list[dict[str, Any]]:
             )
         if query_type == "text" and not str(row.get("query", "")).strip():
             raise BenchmarkValidationError(f"{query_id}: text query is empty")
-        if query_type == "image" and not row.get("reference_image_id"):
-            # Image references are deliberately completed by the annotator.
-            if row.get("annotation_status") == "complete":
-                raise BenchmarkValidationError(
-                    f"{query_id}: complete image query has no reference_image_id"
-                )
+        # Image references are deliberately completed by the annotator.
+        if (
+            query_type == "image"
+            and not row.get("reference_image_id")
+            and row.get("annotation_status") == "complete"
+        ):
+            raise BenchmarkValidationError(
+                f"{query_id}: complete image query has no reference_image_id"
+            )
         status = row.get("annotation_status", "pending")
         if status not in allowed_statuses:
             raise BenchmarkValidationError(

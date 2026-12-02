@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import contextlib
+
 from ml.evaluation.benchmark_contract import load_json, validate_suite
 from ml.evaluation.retrieval_metrics import latency_percentiles
 
@@ -276,14 +278,12 @@ def main() -> int:
             indent=2,
         )
     )
-    try:
+    with contextlib.suppress(OSError, ValueError, urllib.error.URLError, json.JSONDecodeError):
         post_json(
             f"{args.base_url.rstrip('/')}/api/generate",
             {"model": args.model, "keep_alive": 0},
             30,
         )
-    except (OSError, ValueError, urllib.error.URLError, json.JSONDecodeError):
-        pass
     return 0 if successes == len(rows) else 1
 
 

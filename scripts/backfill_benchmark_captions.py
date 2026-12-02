@@ -7,7 +7,6 @@ from typing import Any
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_IMAGES = ROOT / "notebooks" / "data" / "images" / "val2017"
 DEFAULT_CAPTIONS = (

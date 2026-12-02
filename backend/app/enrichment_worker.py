@@ -21,7 +21,6 @@ from .enrichment import (
 from .queue import JobQueue
 from .worker import resolve_storage_file
 
-
 LOGGER = logging.getLogger("photo_ai.enrichment_worker")
 ENRICH_JOB_TYPES = ["ENRICH_PHOTO"]
 

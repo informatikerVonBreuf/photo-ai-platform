@@ -4,7 +4,6 @@ from typing import Any
 
 import httpx
 
-
 MODE_INSTRUCTIONS = {
     "techniques": "Donne des explications techniques précises et actionnables.",
     "usages": "Propose un mode d'emploi concret et concis.",

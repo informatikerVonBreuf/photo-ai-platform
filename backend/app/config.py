@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import ipaddress
+from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
-from collections.abc import Mapping
 from typing import Literal
 from urllib.parse import urlparse
 
@@ -14,7 +14,6 @@ from pydantic_settings import (
     PydanticBaseSettingsSource,
     SettingsConfigDict,
 )
-
 
 # Cloud provider hosts that may receive data when cloud providers are
 # explicitly allowed. Anything else is rejected at startup.
@@ -224,7 +223,7 @@ class Settings(BaseSettings):
         return roles
 
     @model_validator(mode="after")
-    def reject_external_dependencies(self) -> "Settings":
+    def reject_external_dependencies(self) -> Settings:
         if self.queue_enabled and not self.persistence_enabled:
             raise ValueError("queue_enabled requires persistence_enabled")
         if self.vector_search_enabled and not self.embedding_service_enabled:

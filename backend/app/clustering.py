@@ -5,7 +5,6 @@ import re
 from collections import defaultdict, deque
 from typing import Any
 
-
 TOKEN_PATTERN = re.compile(r"[^\W_]+", re.UNICODE)
 CATEGORY_KEYWORDS = {
     "Personnes": {"person", "people", "man", "woman", "child", "girl", "boy", "group"},
@@ -35,7 +34,7 @@ def category_for(photo: dict[str, Any]) -> str:
 
 
 def cosine(left: list[float], right: list[float]) -> float:
-    numerator = sum(a * b for a, b in zip(left, right))
+    numerator = sum(a * b for a, b in zip(left, right, strict=True))
     left_norm = math.sqrt(sum(value * value for value in left))
     right_norm = math.sqrt(sum(value * value for value in right))
     return numerator / (left_norm * right_norm) if left_norm and right_norm else 0.0

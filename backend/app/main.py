@@ -8,13 +8,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .api import router
+from .assistant import LocalAssistantClient
+from .cloud_vlm import GeminiVlmJudgeClient
 from .config import Settings, get_settings
 from .database import Database
 from .queue import JobQueue
 from .retrieval import LocalRetrievalClient
-from .cloud_vlm import GeminiVlmJudgeClient
 from .vlm import LocalVlmJudgeClient
-from .assistant import LocalAssistantClient
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

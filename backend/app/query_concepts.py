@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import re
-from math import ceil
 from collections.abc import Mapping
+from math import ceil
 from typing import Any
-
 
 TOKEN_PATTERN = re.compile(r"[^\W_]+", re.UNICODE)
 

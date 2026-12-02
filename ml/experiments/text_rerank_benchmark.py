@@ -69,7 +69,7 @@ def rank_scored_candidates(
         raise ValueError("Candidate and score counts differ")
     rows = [
         (photo_id, sigmoid(float(score)), position)
-        for position, (photo_id, score) in enumerate(zip(candidates, logits))
+        for position, (photo_id, score) in enumerate(zip(candidates, logits, strict=True))
     ]
     rows.sort(key=lambda item: (-item[1], item[2]))
     return [(photo_id, score) for photo_id, score, _ in rows]

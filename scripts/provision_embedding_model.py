@@ -9,7 +9,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY_PATH = ROOT / "ml" / "model_registry.json"
 DEFAULT_MODEL_ID = "tinyclip-vit-8m-text-3m-yfcc15m"

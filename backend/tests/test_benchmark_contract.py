@@ -9,8 +9,8 @@ from ml.evaluation.benchmark_contract import (
     compare_runs,
     suite_qrels,
 )
-from ml.experiments.text_rerank_benchmark import rank_scored_candidates
 from ml.experiments.ollama_query_parser_benchmark import parser_diagnostics
+from ml.experiments.text_rerank_benchmark import rank_scored_candidates
 
 
 def suite(*, complete: bool = True) -> dict[str, object]:

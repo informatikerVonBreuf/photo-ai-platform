@@ -10,7 +10,6 @@ from .database import Database
 from .queue import JobQueue
 from .retrieval import LocalRetrievalClient
 
-
 LOGGER = logging.getLogger("photo_ai.worker")
 
 # The offline embedding worker only runs ingestion. Cloud enrichment jobs are

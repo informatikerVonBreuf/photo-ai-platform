@@ -18,7 +18,6 @@ from typing import Any
 import httpx
 from PIL import Image, ImageOps
 
-
 MAX_TAGS_PER_LANGUAGE = 25
 MAX_TAG_CHARS = 40
 MAX_CAPTION_CHARS = 600

@@ -19,7 +19,6 @@ from backend.app.config import Settings
 from backend.app.main import create_app
 from backend.app.vlm import VlmCandidate, VlmJudgement, VlmResponseError
 
-
 ROOT = Path(__file__).resolve().parents[2]
 
 
