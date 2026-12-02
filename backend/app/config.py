@@ -3,11 +3,17 @@ from __future__ import annotations
 import ipaddress
 from functools import lru_cache
 from pathlib import Path
+from collections.abc import Mapping
 from typing import Literal
 from urllib.parse import urlparse
 
 from pydantic import Field, SecretStr, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import (
+    BaseSettings,
+    DotEnvSettingsSource,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
 
 
 # Cloud provider hosts that may receive data when cloud providers are
@@ -42,6 +48,24 @@ def is_private_host(host: str | None) -> bool:
 
 def endpoint_host(value: str) -> str | None:
     return urlparse(value).hostname
+
+
+class PrefixedDotEnvSettingsSource(DotEnvSettingsSource):
+    """Read only PHOTO_AI_* keys from the .env file.
+
+    The repository .env also feeds docker compose with unprefixed keys such as
+    VLM_ENABLED or GEMINI_MODEL. pydantic-settings would otherwise match those
+    against field names (its "extra" handling ignores env_prefix), silently
+    enabling cloud roles for tests and local runs.
+    """
+
+    def _load_env_vars(self) -> Mapping[str, str | None]:
+        prefix = self.env_prefix.lower()
+        return {
+            key: value
+            for key, value in super()._load_env_vars().items()
+            if key.lower().startswith(prefix)
+        }
 
 
 class Settings(BaseSettings):
@@ -108,6 +132,9 @@ class Settings(BaseSettings):
     enrichment_rate_limit_backoff_seconds: float = Field(default=30, ge=1, le=600)
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-2.5-flash-lite"
+    # Comma-separated models tried in order when the primary model is
+    # unknown, rate limited or overloaded (HTTP 404/429/5xx).
+    gemini_fallback_models: str = ""
     gemini_base_url: str = "https://generativelanguage.googleapis.com"
 
     # Interactive search judge. "local" keeps the llama.cpp SmolVLM path.
@@ -119,6 +146,34 @@ class Settings(BaseSettings):
     # Searches allowed to use the judge at the same time; extra searches get
     # the "busy" text-evidence fallback.
     vlm_max_concurrent_requests: int = Field(default=1, ge=1, le=64)
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        return (
+            init_settings,
+            env_settings,
+            PrefixedDotEnvSettingsSource(
+                settings_cls,
+                env_file=getattr(dotenv_settings, "env_file", None),
+                env_file_encoding=getattr(dotenv_settings, "env_file_encoding", None),
+            ),
+            file_secret_settings,
+        )
+
+    @property
+    def gemini_fallback_model_list(self) -> list[str]:
+        return [
+            name.strip()
+            for name in self.gemini_fallback_models.split(",")
+            if name.strip()
+        ]
 
     @property
     def enrichment_enabled(self) -> bool:
@@ -142,6 +197,7 @@ class Settings(BaseSettings):
                     "role": "enrichment",
                     "provider": self.enrichment_provider,
                     "model": self.gemini_model,
+                    "fallback_models": ", ".join(self.gemini_fallback_model_list),
                     "host": host,
                     "data_sent": (
                         f"image JPEG <= {self.enrichment_image_max_side}px "
@@ -155,6 +211,7 @@ class Settings(BaseSettings):
                     "role": "vlm_judge",
                     "provider": self.vlm_judge_provider,
                     "model": self.gemini_judge_model,
+                    "fallback_models": ", ".join(self.gemini_fallback_model_list),
                     "host": host,
                     "data_sent": (
                         "search query text, candidate captions and images JPEG "

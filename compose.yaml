@@ -39,7 +39,9 @@ x-backend-environment: &backend-environment
   PHOTO_AI_ENRICHMENT_PROVIDER: ${ENRICHMENT_PROVIDER:-none}
   PHOTO_AI_GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash-lite}
   PHOTO_AI_VLM_JUDGE_PROVIDER: ${VLM_JUDGE_PROVIDER:-local}
-  PHOTO_AI_GEMINI_JUDGE_MODEL: ${GEMINI_JUDGE_MODEL:-gemini-2.5-flash-lite}
+  PHOTO_AI_GEMINI_FALLBACK_MODELS: ${GEMINI_FALLBACK_MODELS:-}
+  # The judge uses GEMINI_JUDGE_MODEL, else GEMINI_EXPERT_MODEL.
+  PHOTO_AI_GEMINI_JUDGE_MODEL: ${GEMINI_JUDGE_MODEL:-${GEMINI_EXPERT_MODEL:-gemini-2.5-flash-lite}}
   PHOTO_AI_VLM_JUDGE_CONCURRENCY: ${VLM_JUDGE_CONCURRENCY:-1}
   PHOTO_AI_VLM_MAX_CONCURRENT_REQUESTS: ${VLM_MAX_CONCURRENT_REQUESTS:-1}
 
@@ -62,14 +64,18 @@ services:
     environment:
       <<: *backend-environment
       PHOTO_AI_CORS_ORIGINS: '["http://127.0.0.1:${FRONTEND_PORT:-5173}","http://localhost:${FRONTEND_PORT:-5173}"]'
-      # Empty unless VLM_JUDGE_PROVIDER=gemini: the API only gets a provider
-      # key when the interactive cloud judge is explicitly enabled.
-      PHOTO_AI_GEMINI_API_KEY: ${VLM_JUDGE_GEMINI_API_KEY:-}
+      # Only used when VLM_JUDGE_PROVIDER=gemini and CLOUD_PROVIDERS_ALLOWED=true;
+      # GOOGLE_API_KEY is accepted as a shared fallback for both roles.
+      PHOTO_AI_GEMINI_API_KEY: ${VLM_JUDGE_GEMINI_API_KEY:-${GOOGLE_API_KEY:-}}
+      # Optional CA bundle when outbound TLS is inspected (antivirus/proxy);
+      # see scripts/build_ca_bundle.py. Empty = default public roots.
+      SSL_CERT_FILE: ${EXTRA_CA_BUNDLE:-}
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:
       - photo_storage:/data/photos
       - ./ml/model_registry.json:/config/model_registry.json:ro
+      - ./infra/certs:/certs:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -132,10 +138,12 @@ services:
     command: ["python", "-m", "app.enrichment_worker"]
     environment:
       <<: *backend-environment
-      PHOTO_AI_GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      PHOTO_AI_GEMINI_API_KEY: ${GEMINI_API_KEY:-${GOOGLE_API_KEY:-}}
       PHOTO_AI_ENRICHMENT_IMAGE_MAX_SIDE: ${ENRICHMENT_IMAGE_MAX_SIDE:-1024}
+      SSL_CERT_FILE: ${EXTRA_CA_BUNDLE:-}
     volumes:
       - photo_storage:/data/photos:ro
+      - ./infra/certs:/certs:ro
     depends_on:
       postgres:
         condition: service_healthy

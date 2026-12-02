@@ -16,9 +16,9 @@ import httpx
 
 from .enrichment import (
     BLOCKING_FINISH_REASONS,
-    EnrichmentProviderError,
+    model_chain,
+    post_generate_content,
     prepare_image_for_provider,
-    provider_error_message,
 )
 from .vlm import VlmCandidate, VlmJudgement, VlmResponseError
 
@@ -46,12 +46,14 @@ class GeminiVlmJudgeClient:
         base_url: str = "https://generativelanguage.googleapis.com",
         timeout_seconds: float = 60,
         max_image_side: int = 768,
+        fallback_models: list[str] | tuple[str, ...] = (),
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         if not api_key:
             raise ValueError("A Gemini API key is required")
         self.api_key = api_key
         self.model = model
+        self.models = model_chain(model, fallback_models)
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
         self.max_image_side = max_image_side
@@ -142,30 +144,16 @@ class GeminiVlmJudgeClient:
                 for candidate in candidates
             )
         )
-        url = f"{self.base_url}/v1beta/models/{self.model}:generateContent"
-        try:
-            async with httpx.AsyncClient(
-                timeout=self.timeout_seconds,
-                transport=self.transport,
-            ) as client:
-                response = await client.post(
-                    url,
-                    headers={"x-goog-api-key": self.api_key},
-                    json=self.build_payload(query, candidates, list(images)),
-                )
-        except httpx.HTTPError as exc:
-            raise EnrichmentProviderError(
-                f"Gemini judge request failed: {exc.__class__.__name__}",
-                retriable=True,
-            ) from exc
-        if response.status_code >= 400:
-            raise EnrichmentProviderError(
-                f"Gemini judge returned HTTP {response.status_code}: "
-                f"{provider_error_message(response)}",
-                retriable=response.status_code == 429 or response.status_code >= 500,
-                status_code=response.status_code,
-            )
-        return self.parse_response(response.json(), candidates)
+        body, _model = await post_generate_content(
+            base_url=self.base_url,
+            api_key=self.api_key,
+            models=self.models,
+            payload=self.build_payload(query, candidates, list(images)),
+            timeout_seconds=self.timeout_seconds,
+            transport=self.transport,
+            label="Gemini judge",
+        )
+        return self.parse_response(body, candidates)
 
     @staticmethod
     def parse_response(

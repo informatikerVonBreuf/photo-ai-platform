@@ -161,6 +161,67 @@ def test_http_errors_are_classified(status: int, retriable: bool) -> None:
     assert "key=abc" not in str(error.value)
 
 
+@pytest.mark.parametrize("status", [404, 429, 503])
+def test_fallback_model_is_tried_after_model_failure(status: int) -> None:
+    calls: list[str] = []
+    payload = {"caption_en": "A red wall", "caption_fr": "Un mur rouge", "tags_en": ["wall"], "tags_fr": ["mur"]}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        if "primary" in request.url.path:
+            return httpx.Response(status, json={"error": {"message": "unavailable"}})
+        body = gemini_body(payload)
+        body.pop("modelVersion")
+        return httpx.Response(200, json=body)
+
+    client = GeminiEnrichmentClient(
+        api_key="test-key",
+        model="primary",
+        fallback_models=["backup", "primary", " "],
+        transport=httpx.MockTransport(handler),
+    )
+    assert client.models == ["primary", "backup"]
+    result = asyncio.run(client.describe(jpeg_with_exif((64, 64)), "image/jpeg"))
+    assert calls == ["/v1beta/models/primary:generateContent", "/v1beta/models/backup:generateContent"]
+    assert result.model == "backup"
+
+
+def test_config_errors_do_not_try_fallbacks() -> None:
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        return httpx.Response(403, json={"error": {"message": "forbidden"}})
+
+    client = GeminiEnrichmentClient(
+        api_key="test-key",
+        model="primary",
+        fallback_models=["backup"],
+        transport=httpx.MockTransport(handler),
+    )
+    with pytest.raises(EnrichmentProviderError) as error:
+        asyncio.run(client.describe(jpeg_with_exif((64, 64)), "image/jpeg"))
+    assert error.value.retriable is False
+    assert len(calls) == 1
+
+
+def test_unprefixed_dotenv_keys_are_ignored(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "VLM_ENABLED=true\nGEMINI_MODEL=leaked\nPHOTO_AI_LOG_LEVEL=DEBUG\n",
+        encoding="utf-8",
+    )
+    settings = Settings(_env_file=env_file)
+    assert settings.vlm_enabled is False
+    assert settings.gemini_model == "gemini-2.5-flash-lite"
+    assert settings.log_level == "DEBUG"
+
+
+def test_fallback_models_setting_is_comma_separated() -> None:
+    settings = Settings(gemini_fallback_models="a, b,,c ")
+    assert settings.gemini_fallback_model_list == ["a", "b", "c"]
+
+
 def test_invalid_json_is_retriable() -> None:
     body = {"candidates": [{"finishReason": "MAX_TOKENS", "content": {"parts": [{"text": "{\"cap"}]}}]}
     client = make_client(lambda r: httpx.Response(200, json=body))

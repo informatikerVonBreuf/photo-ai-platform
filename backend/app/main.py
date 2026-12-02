@@ -83,6 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     base_url=active_settings.gemini_base_url,
                     timeout_seconds=active_settings.vlm_timeout_seconds,
                     max_image_side=active_settings.gemini_judge_image_max_side,
+                    fallback_models=active_settings.gemini_fallback_model_list,
                 )
             elif active_settings.vlm_enabled:
                 app.state.vlm_judge = LocalVlmJudgeClient(

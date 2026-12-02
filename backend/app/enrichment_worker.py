@@ -44,6 +44,7 @@ def build_enrichment_client(settings: Settings) -> GeminiEnrichmentClient:
         base_url=settings.gemini_base_url,
         timeout_seconds=settings.enrichment_timeout_seconds,
         max_image_side=settings.enrichment_image_max_side,
+        fallback_models=settings.gemini_fallback_model_list,
     )
 
 

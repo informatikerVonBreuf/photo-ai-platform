@@ -162,6 +162,65 @@ def clean_caption(value: Any) -> str:
     return " ".join(value.split())[:MAX_CAPTION_CHARS]
 
 
+# Statuses after which the next configured model is tried: unknown or retired
+# model (404), quota exhausted for this model (429), provider overload (5xx).
+FALLBACK_STATUSES = frozenset({404, 429, 500, 502, 503, 504})
+
+
+def model_chain(model: str, fallback_models: list[str] | tuple[str, ...] = ()) -> list[str]:
+    """Primary model first, then distinct fallbacks, in configured order."""
+    chain: list[str] = []
+    for name in (model, *fallback_models):
+        name = name.strip()
+        if name and name not in chain:
+            chain.append(name)
+    return chain
+
+
+async def post_generate_content(
+    *,
+    base_url: str,
+    api_key: str,
+    models: list[str],
+    payload: dict[str, Any],
+    timeout_seconds: float,
+    transport: httpx.AsyncBaseTransport | None,
+    label: str = "Gemini",
+) -> tuple[dict[str, Any], str]:
+    """POST generateContent, falling back to the next model on transient or
+    model-specific failures. Returns the response body and the model used."""
+    last_error: EnrichmentProviderError | None = None
+    async with httpx.AsyncClient(timeout=timeout_seconds, transport=transport) as client:
+        for model in models:
+            url = f"{base_url}/v1beta/models/{model}:generateContent"
+            try:
+                response = await client.post(
+                    url,
+                    headers={"x-goog-api-key": api_key},
+                    json=payload,
+                )
+            except httpx.HTTPError as exc:
+                last_error = EnrichmentProviderError(
+                    f"{label} request failed ({model}): {exc.__class__.__name__}",
+                    retriable=True,
+                )
+                last_error.__cause__ = exc
+                continue
+            if response.status_code < 400:
+                return response.json(), model
+            last_error = EnrichmentProviderError(
+                f"{label} returned HTTP {response.status_code} ({model}): "
+                f"{provider_error_message(response)}",
+                # 429 and 5xx are transient; 400/401/403/404 need a config fix.
+                retriable=response.status_code == 429 or response.status_code >= 500,
+                status_code=response.status_code,
+            )
+            if response.status_code not in FALLBACK_STATUSES:
+                break
+    assert last_error is not None
+    raise last_error
+
+
 class GeminiEnrichmentClient:
     provider = "gemini"
 
@@ -173,12 +232,14 @@ class GeminiEnrichmentClient:
         base_url: str = "https://generativelanguage.googleapis.com",
         timeout_seconds: float = 60,
         max_image_side: int = 1024,
+        fallback_models: list[str] | tuple[str, ...] = (),
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         if not api_key:
             raise ValueError("A Gemini API key is required")
         self.api_key = api_key
         self.model = model
+        self.models = model_chain(model, fallback_models)
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
         self.max_image_side = max_image_side
@@ -213,34 +274,19 @@ class GeminiEnrichmentClient:
             content,
             max_side=self.max_image_side,
         )
-        url = f"{self.base_url}/v1beta/models/{self.model}:generateContent"
-        try:
-            async with httpx.AsyncClient(
-                timeout=self.timeout_seconds,
-                transport=self.transport,
-            ) as client:
-                response = await client.post(
-                    url,
-                    headers={"x-goog-api-key": self.api_key},
-                    json=self.build_payload(image, image_type),
-                )
-        except httpx.HTTPError as exc:
-            raise EnrichmentProviderError(
-                f"Gemini request failed: {exc.__class__.__name__}",
-                retriable=True,
-            ) from exc
+        body, model = await post_generate_content(
+            base_url=self.base_url,
+            api_key=self.api_key,
+            models=self.models,
+            payload=self.build_payload(image, image_type),
+            timeout_seconds=self.timeout_seconds,
+            transport=self.transport,
+        )
+        return self.parse_response(body, model=model)
 
-        if response.status_code >= 400:
-            raise EnrichmentProviderError(
-                f"Gemini returned HTTP {response.status_code}: "
-                f"{provider_error_message(response)}",
-                # 429 and 5xx are transient; 400/401/403/404 need a config fix.
-                retriable=response.status_code == 429 or response.status_code >= 500,
-                status_code=response.status_code,
-            )
-        return self.parse_response(response.json())
-
-    def parse_response(self, body: dict[str, Any]) -> EnrichmentResult:
+    def parse_response(
+        self, body: dict[str, Any], *, model: str | None = None
+    ) -> EnrichmentResult:
         block_reason = (body.get("promptFeedback") or {}).get("blockReason")
         if block_reason:
             raise EnrichmentBlockedError(str(block_reason))
@@ -294,7 +340,7 @@ class GeminiEnrichmentClient:
             caption_fr=caption_fr,
             tags=tags,
             provider=self.provider,
-            model=str(body.get("modelVersion") or self.model),
+            model=str(body.get("modelVersion") or model or self.model),
             usage=usage,
         )
 
