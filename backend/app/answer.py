@@ -52,6 +52,20 @@ ANSWER_SCHEMA: dict[str, Any] = {
 }
 
 
+# Conversational wrappers that carry no visual content. Removing them turns
+# "Montre-moi les photos où on voit des girafes ?" into "girafes" for the
+# retrieval stage; the full question still goes to the answer model.
+QUESTION_FILLER = frozenset(
+    ["a-t-il", "a-t-on", "ai", "ai-je", "as", "as-tu", "avez", "avez-vous", "avons", "cherche", "chercher", "combien", "comment", "est-ce", "existe", "est-il", "est-elle", "faire", "il", "image", "images", "montre", "montre-moi", "montrez", "montrez-moi", "moi", "j", "je", "mes", "mon", "ma", "nos", "notre", "on", "ou", "où", "photo", "photos", "possede", "possèdes", "qu", "que", "quel", "quelle", "quelles", "quels", "qui", "retrouve", "retrouver", "trouve", "trouver", "t-il", "tu", "voir", "vois", "voit", "vous", "y", "are", "can", "could", "did", "do", "does", "find", "have", "how", "image", "images", "is", "me", "my", "picture", "pictures", "photo", "photos", "show", "there", "what", "where", "which", "who", "any", "some"]
+)
+
+
+def search_query_from_question(question: str) -> str:
+    tokens = re.findall(r"[\w'-]+", question.casefold())
+    kept = [token for token in tokens if token not in QUESTION_FILLER]
+    return " ".join(kept) or question.strip()
+
+
 @dataclass(frozen=True)
 class EvidenceCard:
     label: str

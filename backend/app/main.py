@@ -7,14 +7,36 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from .answer import GeminiAnswerClient, OllamaAnswerClient
 from .api import router
 from .assistant import LocalAssistantClient
 from .cloud_vlm import GeminiVlmJudgeClient
 from .config import Settings, get_settings
 from .database import Database
 from .queue import JobQueue
-from .retrieval import LocalRetrievalClient
+from .retrieval import LocalRetrievalClient, OllamaTextEmbedder
 from .vlm import LocalVlmJudgeClient
+
+
+def build_answer_client(
+    settings: Settings,
+) -> OllamaAnswerClient | GeminiAnswerClient:
+    if settings.cloud_answer_enabled:
+        api_key = settings.gemini_api_key
+        if api_key is None or not api_key.get_secret_value():
+            raise RuntimeError("ANSWER_PROVIDER=gemini requires PHOTO_AI_GEMINI_API_KEY")
+        return GeminiAnswerClient(
+            api_key=api_key.get_secret_value(),
+            model=settings.answer_model,
+            fallback_models=settings.gemini_fallback_model_list,
+            base_url=settings.gemini_base_url,
+            timeout_seconds=settings.answer_timeout_seconds,
+        )
+    return OllamaAnswerClient(
+        base_url=settings.ollama_url,
+        model=settings.answer_model,
+        timeout_seconds=settings.answer_timeout_seconds,
+    )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -31,6 +53,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.enrichment_queue = None
         app.state.retrieval = None
         app.state.vlm_judge = None
+        app.state.caption_index = None
+        app.state.caption_embedder = None
+        app.state.answer_client = build_answer_client(active_settings)
         # A Semaphore(1) behaves like the former Lock for the CPU judge.
         app.state.vlm_lock = asyncio.Semaphore(
             active_settings.vlm_max_concurrent_requests
@@ -69,6 +94,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     qdrant_api_key=active_settings.qdrant_api_key,
                     collection=active_settings.qdrant_collection,
                     score_threshold=active_settings.vector_score_threshold,
+                )
+
+            if active_settings.caption_search_enabled:
+                app.state.caption_embedder = OllamaTextEmbedder(
+                    base_url=active_settings.ollama_url,
+                    model=active_settings.caption_embedding_model,
+                    timeout_seconds=30,
+                )
+                app.state.caption_index = LocalRetrievalClient(
+                    embedding_url=active_settings.embedding_service_url,
+                    qdrant_url=active_settings.qdrant_url,
+                    qdrant_api_key=active_settings.qdrant_api_key,
+                    collection=active_settings.caption_collection,
+                    vector_name="caption",
                 )
 
             if active_settings.cloud_vlm_judge_enabled:

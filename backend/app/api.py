@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field, field_validator
 
+from .answer import answer_question, search_query_from_question
 from .cloud_vlm import GeminiVlmJudgeClient
 from .clustering import cluster_photos
 from .config import Settings, endpoint_host, is_private_host
@@ -108,10 +109,12 @@ async def delete_photo_records(
         return {"deleted": 0, "files_deleted": 0}
 
     photo_ids = [str(photo["id"]) for photo in photos]
-    retrieval = retrieval_from(request)
-    if retrieval is not None:
+    caption_index = getattr(request.app.state, "caption_index", None)
+    for index in (retrieval_from(request), caption_index):
+        if index is None:
+            continue
         try:
-            await retrieval.delete_vectors(photo_ids)
+            await index.delete_vectors(photo_ids)
         except Exception as exc:
             raise HTTPException(
                 status_code=503,
@@ -850,7 +853,44 @@ async def update_photo_metadata(
     )
     if photo is None:
         raise HTTPException(status_code=404, detail="Photo not found")
+    await enqueue_caption_job(request, photo_id)
     return photo
+
+
+async def enqueue_caption_job(request: Request, photo_id: str) -> str | None:
+    """Re-embed a photo's descriptions after any text change."""
+    if not settings_from(request).caption_search_enabled:
+        return None
+    database = database_from(request)
+    job = await asyncio.to_thread(database.create_photo_job, "INDEX_CAPTION", photo_id)
+    job_queue = getattr(request.app.state, "job_queue", None)
+    if job_queue is not None:
+        try:
+            await asyncio.to_thread(job_queue.enqueue, str(job["id"]))
+        except Exception:
+            # The worker also polls PostgreSQL.
+            pass
+    return str(job["id"])
+
+
+class CaptionBackfill(BaseModel):
+    limit: int = Field(default=1000, ge=1, le=100_000)
+    library_id: str | None = Field(default=None, max_length=200)
+
+
+@router.post("/api/v1/index/captions/backfill", status_code=202)
+async def caption_backfill(request: Request, payload: CaptionBackfill) -> dict[str, object]:
+    """(Re)build the caption channel for photos that already have text."""
+    if not settings_from(request).caption_search_enabled:
+        raise HTTPException(status_code=409, detail="Caption search is disabled")
+    database = database_from(request)
+    photo_ids = await asyncio.to_thread(
+        database.photo_ids_with_descriptions,
+        limit=payload.limit,
+        library_id=payload.library_id,
+    )
+    job_ids = [await enqueue_caption_job(request, photo_id) for photo_id in photo_ids]
+    return {"queued": len(job_ids)}
 
 
 @router.get("/api/v1/index/status")
@@ -1055,6 +1095,71 @@ async def export_shooting_cluster(
 
 
 @router.post("/assistant")
+class AskRequest(BaseModel):
+    question: str = Field(min_length=2, max_length=1000)
+    library_id: str | None = Field(default=None, max_length=200)
+    shooting_id: str | None = Field(default=None, max_length=200)
+    max_photos: int | None = Field(default=None, ge=1, le=20)
+
+
+@router.post("/api/v1/ask")
+async def ask_photos(request: Request, payload: AskRequest) -> dict[str, Any]:
+    """Answer a question about the library with cited photos (multimodal RAG).
+
+    Retrieval reuses the full search pipeline (lexical + image + caption
+    channels, RRF, text-evidence policy); generation only sees the evidence
+    cards of the retrieved photos and must cite them.
+    """
+    client = getattr(request.app.state, "answer_client", None)
+    if client is None:
+        raise HTTPException(status_code=503, detail="Answer model is not configured")
+    settings = settings_from(request)
+    started = perf_counter()
+    search_query = search_query_from_question(payload.question)
+    retrieved = await search(
+        request,
+        mode="text",
+        query=search_query,
+        images=None,
+        reference_logic="rrf",
+        library_id=payload.library_id,
+        shooting_id=payload.shooting_id,
+        limit=None,
+        use_vlm=False,
+    )
+    results = retrieved["results"]
+    retrieval_ms = (perf_counter() - started) * 1000
+    try:
+        answer = await answer_question(
+            client,
+            payload.question,
+            results,
+            max_cards=payload.max_photos or settings.answer_max_cards,
+        )
+    except (httpx.HTTPError, ValueError, RuntimeError) as exc:
+        raise HTTPException(
+            status_code=503, detail=f"Answer model unavailable: {exc.__class__.__name__}"
+        ) from exc
+    by_id = {str(item["id"]): item for item in results}
+    body = answer.as_dict()
+    body["citations"] = [
+        {
+            **citation,
+            "url": by_id.get(citation["photo_id"], {}).get("url"),
+            "original_filename": by_id.get(citation["photo_id"], {}).get("original_filename"),
+        }
+        for citation in answer.citations
+    ]
+    body["retrieval"] = {
+        "search_query": search_query,
+        "candidates": len(results),
+        "cards": min(len(results), payload.max_photos or settings.answer_max_cards),
+        "latency_ms": round(retrieval_ms, 1),
+        "warnings": retrieved.get("warnings", []),
+    }
+    return body
+
+
 @router.post("/api/v1/assistant")
 async def ask_local_assistant(request: Request, payload: AssistantRequest) -> dict[str, str]:
     assistant = getattr(request.app.state, "assistant", None)
@@ -1163,8 +1268,17 @@ def apply_text_evidence_policy(
     *,
     query: str,
     lexical_results: list[dict[str, Any]],
+    semantic_results: list[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    if not lexical_results:
+    """Keep results backed by textual evidence about the photo.
+
+    Evidence is either lexical (the query concepts appear in the photo's
+    descriptions) or semantic (the caption channel matched the descriptions
+    above its calibrated threshold, which covers synonyms and other
+    languages). Image-only matches are dropped once any evidence exists.
+    """
+    semantic_results = semantic_results or []
+    if not lexical_results and not semantic_results:
         # Dense retrieval already applied its absolute threshold and relative
         # score margin. A second fixed top-k here would silently lose recall.
         return results, {
@@ -1176,29 +1290,29 @@ def apply_text_evidence_policy(
             "minimum_concepts": 0,
         }
 
-    coverage = [
-        (item, concept_coverage(query, item)) for item in lexical_results
-    ]
-    supported_lexical = [
-        item
-        for item, (matched, _, minimum) in coverage
-        if matched >= minimum
-    ]
-    _, query_concepts, minimum_concepts = coverage[0][1]
-    lexical_ids = {str(item["id"]) for item in supported_lexical}
-    supported = [
-        item for item in results if str(item["id"]) in lexical_ids
-    ]
-    return supported, {
-        "mode": "lexical_evidence_required",
+    supported_lexical: list[dict[str, Any]] = []
+    query_concepts = minimum_concepts = 0
+    if lexical_results:
+        coverage = [(item, concept_coverage(query, item)) for item in lexical_results]
+        supported_lexical = [
+            item for item, (matched, _, minimum) in coverage if matched >= minimum
+        ]
+        _, query_concepts, minimum_concepts = coverage[0][1]
+    evidence_ids = {str(item["id"]) for item in supported_lexical}
+    semantic_ids = {str(item["id"]) for item in semantic_results}
+    evidence_ids |= semantic_ids
+    supported = [item for item in results if str(item["id"]) in evidence_ids]
+    diagnostics: dict[str, Any] = {
+        "mode": "text_evidence_required" if semantic_ids else "lexical_evidence_required",
         "rejected_dense_only": len(results) - len(supported),
-        "rejected_weak_lexical": (
-            len(lexical_results) - len(supported_lexical)
-        ),
+        "rejected_weak_lexical": len(lexical_results) - len(supported_lexical),
         "rejected_low_confidence": 0,
         "query_concepts": query_concepts,
         "minimum_concepts": minimum_concepts,
     }
+    if semantic_ids:
+        diagnostics["semantic_supported"] = len(semantic_ids)
+    return supported, diagnostics
 
 
 async def apply_vlm_rerank(
@@ -1444,6 +1558,28 @@ async def search(
                     2,
                 )
 
+        caption_index = getattr(request.app.state, "caption_index", None)
+        caption_embedder = getattr(request.app.state, "caption_embedder", None)
+        if settings.caption_search_enabled and caption_index and caption_embedder:
+            stage_started = perf_counter()
+            try:
+                [query_vector] = await caption_embedder.embed(
+                    [normalized_query], is_query=True
+                )
+                dense = await caption_index.vector_search(
+                    query_vector,
+                    limit=candidate_limit,
+                    library_id=library_id,
+                    shooting_id=shooting_id,
+                    score_threshold=settings.caption_score_threshold,
+                )
+                channels["caption_dense"] = await enrich_vector_results(database, dense)
+                successful_channels.append("caption_dense")
+            except Exception as exc:
+                warnings.append(f"caption_dense_unavailable:{exc.__class__.__name__}")
+            finally:
+                timings["caption_dense"] = round((perf_counter() - stage_started) * 1000, 2)
+
     if mode in {"image", "hybrid"}:
         if not images:
             raise HTTPException(
@@ -1526,6 +1662,7 @@ async def search(
             results,
             query=normalized_query,
             lexical_results=channels.get("lexical", []),
+            semantic_results=channels.get("caption_dense", []),
         )
         timings["text_evidence"] = round(
             (perf_counter() - stage_started) * 1000,

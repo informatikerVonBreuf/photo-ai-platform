@@ -85,6 +85,10 @@ async def process_enrich_job(
         ai_tags=result.tags,
         enrichment=result.metadata(),
     )
+    if settings.caption_search_enabled:
+        # The offline worker embeds the new description (it polls PostgreSQL),
+        # so this egress-enabled process never talks to Qdrant or Ollama.
+        await asyncio.to_thread(database.create_photo_job, "INDEX_CAPTION", photo_id)
     return "done"
 
 

@@ -24,6 +24,7 @@ CLOUD_PROVIDER_HOSTS = {
 
 LOCAL_SERVICE_HOSTS = {
     "embedding",
+    "ollama",
     "localhost",
     "postgres",
     "qdrant",
@@ -114,6 +115,18 @@ class Settings(BaseSettings):
     text_vector_score_threshold: float | None = Field(default=0.28, ge=-1, le=1)
     text_vector_relative_margin: float = Field(default=0.06, ge=0, le=2)
     image_vector_score_threshold: float | None = Field(default=0.40, ge=-1, le=1)
+    # Caption channel: multilingual dense retrieval over AI + user captions,
+    # embedded by a local Ollama model and stored in its own Qdrant collection.
+    caption_search_enabled: bool = False
+    ollama_url: str = "http://127.0.0.1:11434"
+    caption_embedding_model: str = "embeddinggemma:300m"
+    caption_collection: str = "photos_caption_v1"
+    caption_score_threshold: float | None = Field(default=None, ge=-1, le=1)
+    # Grounded answers ("ask your photos"): local Ollama model by default.
+    answer_provider: Literal["ollama", "gemini"] = "ollama"
+    answer_model: str = "qwen3:1.7b"
+    answer_max_cards: int = Field(default=8, ge=1, le=20)
+    answer_timeout_seconds: float = Field(default=120, ge=5, le=900)
     vlm_model_alias: str = "smolvlm-500m"
     vlm_judge_batch_size: int = Field(default=1, ge=1, le=20)
     vlm_relevance_threshold: float = Field(default=0.70, ge=0, le=1)
@@ -220,7 +233,25 @@ class Settings(BaseSettings):
                     ),
                 }
             )
+        if self.cloud_answer_enabled:
+            roles.append(
+                {
+                    "role": "answer",
+                    "provider": self.answer_provider,
+                    "model": self.answer_model,
+                    "fallback_models": ", ".join(self.gemini_fallback_model_list),
+                    "host": host,
+                    "data_sent": (
+                        "question text and text descriptions (captions, tags, "
+                        "album names) of the retrieved photos; no image"
+                    ),
+                }
+            )
         return roles
+
+    @property
+    def cloud_answer_enabled(self) -> bool:
+        return self.cloud_providers_allowed and self.answer_provider == "gemini"
 
     @model_validator(mode="after")
     def reject_external_dependencies(self) -> Settings:
@@ -234,9 +265,10 @@ class Settings(BaseSettings):
         cloud_providers = {
             "enrichment_provider": self.enrichment_provider,
             "vlm_judge_provider": self.vlm_judge_provider,
+            "answer_provider": self.answer_provider,
         }
         for setting, provider in cloud_providers.items():
-            if provider in {"none", "local"}:
+            if provider in {"none", "local", "ollama"}:
                 continue
             if not self.cloud_providers_allowed:
                 raise ValueError(
@@ -258,6 +290,7 @@ class Settings(BaseSettings):
             "minio_url": self.minio_url,
             "embedding_service_url": self.embedding_service_url,
             "model_server_url": self.model_server_url,
+            "ollama_url": self.ollama_url,
         }
         external = [
             f"{name}={endpoint_host(value) or 'invalid'}"

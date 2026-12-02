@@ -260,6 +260,61 @@ class Database:
             ).fetchone()
             return dict(row)
 
+    def create_photo_job(self, job_type: str, photo_id: str) -> dict[str, Any]:
+        """Create (or reuse while pending) a per-photo job of any type."""
+        query = """
+            INSERT INTO jobs (job_type, dedupe_key, payload)
+            VALUES (%(job_type)s, %(dedupe_key)s, %(payload)s)
+            ON CONFLICT (job_type, dedupe_key)
+                WHERE dedupe_key IS NOT NULL
+                  AND status IN ('PENDING', 'RUNNING')
+            DO UPDATE SET updated_at = jobs.updated_at
+            RETURNING *
+        """
+        with self.pool.connection() as connection:
+            row = connection.execute(
+                query,
+                {
+                    "job_type": job_type,
+                    "dedupe_key": str(photo_id),
+                    "payload": Jsonb({"photo_id": str(photo_id)}),
+                },
+            ).fetchone()
+            return dict(row)
+
+    def complete_job(self, job_id: str, message: str) -> None:
+        with self.pool.connection() as connection:
+            connection.execute(
+                """
+                UPDATE jobs
+                SET status = 'DONE',
+                    progress = 1,
+                    message = %s,
+                    finished_at = now(),
+                    updated_at = now()
+                WHERE id = %s
+                """,
+                (message, job_id),
+            )
+
+    def photo_ids_with_descriptions(
+        self, *, limit: int = 1000, library_id: str | None = None
+    ) -> list[str]:
+        """Photos that have text worth indexing in the caption channel."""
+        with self.pool.connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT id FROM photos
+                WHERE (ai_caption <> '' OR caption <> ''
+                       OR cardinality(ai_tags) > 0 OR cardinality(tags) > 0)
+                  AND (%(library_id)s::text IS NULL OR library_id = %(library_id)s::text)
+                ORDER BY created_at
+                LIMIT %(limit)s
+                """,
+                {"library_id": library_id, "limit": limit},
+            ).fetchall()
+        return [str(row["id"]) for row in rows]
+
     def complete_enrich_job(
         self,
         job_id: str,

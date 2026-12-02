@@ -80,7 +80,9 @@ class LocalRetrievalClient:
         collection: str,
         score_threshold: float | None = None,
         timeout_seconds: float = 30,
+        vector_name: str = "image",
     ) -> None:
+        self.vector_name = vector_name
         self.embedding_url = embedding_url.rstrip("/")
         self.qdrant_url = qdrant_url.rstrip("/")
         self.collection = quote(collection, safe="")
@@ -126,7 +128,7 @@ class LocalRetrievalClient:
                     headers=self.qdrant_headers,
                     json={
                         "vectors": {
-                            "image": {
+                            self.vector_name: {
                                 "size": vector_size,
                                 "distance": "Cosine",
                             }
@@ -139,7 +141,7 @@ class LocalRetrievalClient:
             response.raise_for_status()
             config = response.json().get("result", {}).get("config", {})
             vectors = config.get("params", {}).get("vectors", {})
-            configured_size = vectors.get("image", {}).get("size")
+            configured_size = vectors.get(self.vector_name, {}).get("size")
             if configured_size is not None and configured_size != vector_size:
                 raise RuntimeError(
                     "Qdrant collection vector size mismatch: "
@@ -164,7 +166,7 @@ class LocalRetrievalClient:
                     "points": [
                         {
                             "id": photo_id,
-                            "vector": {"image": vector},
+                            "vector": {self.vector_name: vector},
                             "payload": payload,
                         }
                     ]
@@ -204,7 +206,7 @@ class LocalRetrievalClient:
 
         body: dict[str, Any] = {
             "query": vector,
-            "using": "image",
+            "using": self.vector_name,
             "limit": limit,
             "with_payload": True,
         }
@@ -259,7 +261,81 @@ class LocalRetrievalClient:
         vectors = {}
         for point in points:
             vector = point.get("vector", {})
-            values = vector.get("image") if isinstance(vector, dict) else vector
+            values = vector.get(self.vector_name) if isinstance(vector, dict) else vector
             if values:
                 vectors[str(point["id"])] = [float(value) for value in values]
         return vectors
+
+
+# Task prefixes from each model card. Asymmetric retrieval (short query vs.
+# long description) degrades noticeably without them.
+EMBEDDING_TEMPLATES: dict[str, tuple[str, str]] = {
+    "embeddinggemma": ("task: search result | query: {}", "title: none | text: {}"),
+    "qwen3-embedding": (
+        "Instruct: Given a photo search query, retrieve photo descriptions "
+        "that match it\nQuery:{}",
+        "{}",
+    ),
+    "nomic-embed-text": ("search_query: {}", "search_document: {}"),
+}
+
+
+def embedding_templates(model: str) -> tuple[str, str]:
+    family = model.split(":", 1)[0]
+    return EMBEDDING_TEMPLATES.get(family, ("{}", "{}"))
+
+
+def _unit(vector: Sequence[float]) -> list[float]:
+    norm = sum(value * value for value in vector) ** 0.5 or 1.0
+    return [float(value) / norm for value in vector]
+
+
+class OllamaTextEmbedder:
+    """Text embeddings from a local Ollama server (caption channel)."""
+
+    def __init__(
+        self,
+        *,
+        base_url: str,
+        model: str,
+        timeout_seconds: float = 60,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.model = model
+        self.query_template, self.document_template = embedding_templates(model)
+        self.timeout_seconds = timeout_seconds
+        self.transport = transport
+
+    async def embed(self, texts: Sequence[str], *, is_query: bool) -> list[list[float]]:
+        template = self.query_template if is_query else self.document_template
+        async with httpx.AsyncClient(
+            timeout=self.timeout_seconds, transport=self.transport
+        ) as client:
+            response = await client.post(
+                f"{self.base_url}/api/embed",
+                json={
+                    "model": self.model,
+                    "input": [template.format(text) for text in texts],
+                    "keep_alive": "30m",
+                },
+            )
+            response.raise_for_status()
+        vectors = response.json().get("embeddings") or []
+        if len(vectors) != len(texts):
+            raise RuntimeError("Ollama returned an unexpected number of embeddings")
+        return [_unit(vector) for vector in vectors]
+
+
+def caption_document(photo: Mapping[str, Any]) -> str:
+    """Text indexed by the caption channel: AI and user descriptions + tags."""
+    parts = [
+        str(photo.get("ai_caption") or "").strip(),
+        str(photo.get("caption") or "").strip(),
+    ]
+    tags = [*(photo.get("ai_tags") or []), *(photo.get("tags") or [])]
+    text = " / ".join(part for part in parts if part)
+    if tags:
+        unique = ", ".join(dict.fromkeys(str(tag) for tag in tags))
+        text = f"{text}. Tags: {unique}" if text else f"Tags: {unique}"
+    return text
