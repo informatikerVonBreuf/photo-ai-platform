@@ -12,9 +12,20 @@ def reciprocal_rank_fusion(
     *,
     rank_constant: int = 60,
     limit: int = 20,
+    weights: Mapping[str, float] | None = None,
 ) -> list[dict[str, Any]]:
+    """Weighted Reciprocal Rank Fusion.
+
+    ``weights`` maps a channel name (or a prefix such as ``image_reference``)
+    to its weight; unlisted channels weigh 1.0. Weights were tuned on the
+    calibration split of the benchmark (docs/adr/0002).
+    """
+    weights = weights or {}
     fused: dict[str, dict[str, Any]] = {}
     for channel_name, results in channels.items():
+        weight = channel_weight(channel_name, weights)
+        if weight <= 0:
+            continue
         seen_in_channel: set[str] = set()
         for rank, result in enumerate(results, start=1):
             result_id = str(result["id"])
@@ -30,7 +41,7 @@ def reciprocal_rank_fusion(
                     "channels": {},
                 },
             )
-            item["score"] += 1.0 / (rank_constant + rank)
+            item["score"] += weight / (rank_constant + rank)
             item["channels"][channel_name] = {
                 "rank": rank,
                 "raw_score": result.get("raw_score"),
@@ -43,6 +54,15 @@ def reciprocal_rank_fusion(
         fused.values(),
         key=lambda item: (-float(item["score"]), str(item["id"])),
     )[:limit]
+
+
+def channel_weight(channel_name: str, weights: Mapping[str, float]) -> float:
+    if channel_name in weights:
+        return float(weights[channel_name])
+    for prefix, weight in weights.items():
+        if channel_name.startswith(prefix):
+            return float(weight)
+    return 1.0
 
 
 def filter_by_score_margin(

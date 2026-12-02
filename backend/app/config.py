@@ -113,6 +113,8 @@ class Settings(BaseSettings):
     search_candidate_limit: int = Field(default=50, ge=10, le=500)
     search_max_query_chars: int = Field(default=2000, ge=100, le=20_000)
     rrf_rank_constant: int = Field(default=60, ge=1, le=1000)
+    # Per-channel RRF weights, e.g. {"lexical": 0.1}. Unlisted channels = 1.0.
+    rrf_weights: dict[str, float] = Field(default_factory=dict)
     vector_score_threshold: float | None = Field(default=None, ge=-1, le=1)
     text_vector_score_threshold: float | None = Field(default=0.28, ge=-1, le=1)
     text_vector_relative_margin: float = Field(default=0.06, ge=0, le=2)

@@ -197,3 +197,20 @@ def test_search_and_ask_use_the_caption_channel(tmp_path: Path) -> None:
     assert body["citations"][0]["photo_id"] == "giraffe"
     assert body["citations"][0]["url"] == "/media/giraffe.jpg"
     assert body["retrieval"]["search_query"] == "des de girafes"
+
+
+def test_weighted_rrf_downweights_and_drops_channels() -> None:
+    from backend.app.retrieval import reciprocal_rank_fusion
+
+    channels = {
+        "lexical": [{"id": "a"}, {"id": "b"}],
+        "text_image": [{"id": "b"}, {"id": "c"}],
+        "image_reference_1": [{"id": "c"}],
+    }
+    equal = reciprocal_rank_fusion(channels, limit=3)
+    weighted = reciprocal_rank_fusion(
+        channels, limit=3, weights={"lexical": 0.1, "image_reference": 0}
+    )
+    assert equal[0]["id"] == "b"
+    assert [item["id"] for item in weighted] == ["b", "c", "a"]
+    assert "image_reference_1" not in weighted[1]["channels"]

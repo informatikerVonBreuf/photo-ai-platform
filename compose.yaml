@@ -44,6 +44,8 @@ x-backend-environment: &backend-environment
   PHOTO_AI_GEMINI_JUDGE_MODEL: ${GEMINI_JUDGE_MODEL:-${GEMINI_EXPERT_MODEL:-gemini-2.5-flash-lite}}
   # Multilingual caption channel + grounded answers through local Ollama.
   PHOTO_AI_CAPTION_SEARCH_ENABLED: ${CAPTION_SEARCH_ENABLED:-false}
+  # JSON, e.g. {"lexical": 0.1}; tuned per encoder (docs/adr/0002).
+  PHOTO_AI_RRF_WEIGHTS: ${RRF_WEIGHTS:-}
   PHOTO_AI_OLLAMA_URL: http://ollama:11434
   PHOTO_AI_CAPTION_EMBEDDING_MODEL: ${CAPTION_EMBEDDING_MODEL:-embeddinggemma:300m}
   PHOTO_AI_CAPTION_COLLECTION: ${CAPTION_COLLECTION:-photos_caption_v1}

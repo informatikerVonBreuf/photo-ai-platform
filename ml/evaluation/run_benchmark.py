@@ -556,6 +556,7 @@ def main() -> int:
     parser.add_argument("--output-name", default="results")
     args = parser.parse_args()
 
+    args.dataset = args.dataset.resolve()
     corpus = load_corpus(args.dataset)
     query_ids = [query["query_id"] for query in corpus.queries]
     print(f"{corpus.name}: {len(corpus.image_ids)} images, {len(query_ids)} queries, "
@@ -618,7 +619,7 @@ def main() -> int:
     output_dir = REPORTS_ROOT / corpus.name
     output_dir.mkdir(parents=True, exist_ok=True)
     report = {
-        "dataset": str(args.dataset.relative_to(ROOT)).replace("\\", "/"),
+        "dataset": args.dataset.resolve().relative_to(ROOT).as_posix(),
         "images": len(corpus.image_ids),
         "queries": len(query_ids),
         "machine": {"cpu": platform.processor(), "threads": args.threads},

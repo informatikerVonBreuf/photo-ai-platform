@@ -1672,6 +1672,7 @@ async def search(
         channels,
         rank_constant=settings.rrf_rank_constant,
         limit=candidate_limit,
+        weights=settings.rrf_weights,
     )
     results = apply_reference_logic(
         results,
