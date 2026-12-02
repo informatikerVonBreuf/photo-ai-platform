@@ -165,9 +165,12 @@ est provisionne dans la stack mais n'est pas encore le stockage actif : il ne
 contient donc aucun bucket applicatif tant que la migration depuis
 `photo_storage` n'est pas implementee.
 
-Les conteneurs ML utilisent le mode hors ligne. Aucun prompt, vecteur ou fichier
-image n'est envoye vers une API de modele externe. Les poids sont exclus de Git,
-mais leurs chemins, revisions et SHA-256 sont declares dans le registre.
+Les conteneurs ML utilisent le mode hors ligne. Par defaut, aucun prompt,
+vecteur ou fichier image n'est envoye vers une API de modele externe. Les roles
+cloud opt-in (enrichissement et juge Gemini) sont decrits dans
+`docs/architecture-complete.md` et encadres par `docs/gouvernance-donnees-ia.md`.
+Les poids sont exclus de Git, mais leurs chemins, revisions et SHA-256 sont
+declares dans le registre.
 
 ## Verification
 

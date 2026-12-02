@@ -309,7 +309,34 @@ docker compose --profile ml up -d --build api
 ```
 
 L'API recoit alors la cle et le reseau `cloud_egress`. Le profil `vlm`
-(llama.cpp) n'est plus necessaire.
+(llama.cpp) n'est plus necessaire pour le juge, mais reste utilise par
+l'assistant local (`/api/v1/assistant`).
+
+### Cle unique, modeles de repli et inspection TLS
+
+- `GOOGLE_API_KEY` sert de cle commune : elle est utilisee quand
+  `GEMINI_API_KEY` (enrichissement) ou `VLM_JUDGE_GEMINI_API_KEY` (juge) est
+  vide.
+- `GEMINI_FALLBACK_MODELS` (liste separee par des virgules) : si le modele
+  principal repond 404 (inconnu/retire), 429 (quota) ou 5xx (surcharge), le
+  modele suivant est essaye dans la meme requete. Les erreurs de configuration
+  (400/401/403) ne declenchent pas de repli. Le modele reellement utilise est
+  enregistre dans `photos.enrichment.model`.
+- Le juge utilise `GEMINI_JUDGE_MODEL`, sinon `GEMINI_EXPERT_MODEL`.
+- Si un antivirus (Avast, Kaspersky...) ou un proxy inspecte le TLS sortant,
+  les conteneurs echouent avec `CERTIFICATE_VERIFY_FAILED`. Exporter sa racine
+  et construire un bundle (certificats publics uniquement, fichiers ignores
+  par Git) :
+
+```powershell
+powershell scripts\export_local_root_ca.ps1 "Avast Web/Mail Shield Root"
+python scripts\build_ca_bundle.py
+# Dans .env : EXTRA_CA_BUNDLE=/certs/ca-bundle.pem
+docker compose --profile ml --profile vlm --profile cloud up -d
+```
+
+  Alternative sans bundle : exclure `generativelanguage.googleapis.com` de
+  l'analyse HTTPS de l'antivirus.
 
 Avant une production commerciale : verifier les conditions d'utilisation des
 donnees du palier payant de l'API Gemini (le palier gratuit peut utiliser les
@@ -342,7 +369,9 @@ reste un candidat jusqu'a validation de licence et benchmark produit.
 
 ## Documentation
 
+- [Architecture complete avec exemples](docs/architecture-complete.md)
 - [Architecture fonctionnelle et modeles](docs/architecture-fonctionnelle.md)
+- [Gouvernance des donnees et modeles IA](docs/gouvernance-donnees-ia.md)
 - [Architecture produit](docs/product-search-architecture.md)
 - [Plan de mise en production](docs/production-local-first.md)
 - [Plan de recherche](docs/retrieval-production-plan.md)
