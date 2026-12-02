@@ -893,6 +893,35 @@ async def caption_backfill(request: Request, payload: CaptionBackfill) -> dict[s
     return {"queued": len(job_ids)}
 
 
+class ImageReindex(BaseModel):
+    only_stale: bool = True
+    limit: int = Field(default=100_000, ge=1, le=1_000_000)
+
+
+@router.post("/api/v1/index/images/reindex", status_code=202)
+async def image_reindex(request: Request, payload: ImageReindex) -> dict[str, object]:
+    """Recompute image vectors, e.g. after switching the embedding model.
+
+    With ``only_stale`` (default), photos already embedded by the active model
+    are skipped, so the call is idempotent and resumable.
+    """
+    settings = settings_from(request)
+    retrieval = retrieval_from(request)
+    if not settings.vector_search_enabled or retrieval is None:
+        raise HTTPException(status_code=409, detail="Vector search is disabled")
+    active_model: str | None = None
+    if payload.only_stale:
+        health = await retrieval.model_health()
+        active_model = health.get("model")
+    database = database_from(request)
+    photos = await asyncio.to_thread(
+        database.photos_for_image_reindex, exclude_model=active_model, limit=payload.limit
+    )
+    job_queue = queue_from(request)
+    job_ids = [await enqueue_ingest_job(database, job_queue, photo) for photo in photos]
+    return {"queued": len(job_ids), "active_model": active_model}
+
+
 @router.get("/api/v1/index/status")
 async def index_status(request: Request) -> dict[str, object]:
     settings = settings_from(request)

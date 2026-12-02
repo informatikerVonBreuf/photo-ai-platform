@@ -297,6 +297,23 @@ class Database:
                 (message, job_id),
             )
 
+    def photos_for_image_reindex(
+        self, *, exclude_model: str | None, limit: int = 100_000
+    ) -> list[dict[str, Any]]:
+        """Photos whose image vector was not produced by ``exclude_model``."""
+        with self.pool.connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, storage_key, content_type FROM photos
+                WHERE %(model)s::text IS NULL
+                   OR embedding_model IS DISTINCT FROM %(model)s::text
+                ORDER BY created_at
+                LIMIT %(limit)s
+                """,
+                {"model": exclude_model, "limit": limit},
+            ).fetchall()
+        return [{**dict(row), "id": str(row["id"])} for row in rows]
+
     def photo_ids_with_descriptions(
         self, *, limit: int = 1000, library_id: str | None = None
     ) -> list[str]:

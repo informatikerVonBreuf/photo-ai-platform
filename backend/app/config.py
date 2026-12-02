@@ -73,6 +73,8 @@ class Settings(BaseSettings):
         env_prefix="PHOTO_AI_",
         env_file=".env",
         env_file_encoding="utf-8",
+        # Compose passes unset optional values as empty strings.
+        env_ignore_empty=True,
         extra="ignore",
     )
 

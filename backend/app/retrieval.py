@@ -101,6 +101,13 @@ class LocalRetrievalClient:
             response.raise_for_status()
             return response.json()
 
+    async def model_health(self) -> dict[str, Any]:
+        """Identity of the active embedding model (name, runtime)."""
+        async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
+            response = await client.get(f"{self.embedding_url}/health/live")
+            response.raise_for_status()
+            return response.json()
+
     async def embed_image(
         self,
         content: bytes,
