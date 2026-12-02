@@ -22,7 +22,7 @@ dist/
 # Data / models (restore with scripts/download_coco_val2017.py)
 /data/
 notebooks/data/images/
-datasets/
+/datasets/
 models/
 *.pt
 *.onnx
