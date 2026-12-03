@@ -1,0 +1,117 @@
+{
+ "dataset": "ml/evaluation/datasets/coco_val2017_1k.json",
+ "images": 1000,
+ "queries": 3000,
+ "machine": {
+  "cpu": "AMD64 Family 23 Model 160 Stepping 0, AuthenticAMD",
+  "threads": 8
+ },
+ "systems": {
+  "v2_prod": {
+   "kind": "rrf",
+   "members": "img:siglip2+cap:gemini:embeddinggemma+bm25:gemini@0.1",
+   "index_seconds_per_image": 1.3846250117000019,
+   "query_ms": 326.96675743333134,
+   "metrics": {
+    "en_caption": {
+     "R@1": 0.7,
+     "R@5": 0.908,
+     "R@10": 0.961,
+     "MRR@10": 0.7897,
+     "nDCG@10": 0.8313,
+     "R@100": 1.0,
+     "n": 1000
+    },
+    "fr_caption": {
+     "R@1": 0.653,
+     "R@5": 0.886,
+     "R@10": 0.957,
+     "MRR@10": 0.7548,
+     "nDCG@10": 0.8037,
+     "R@100": 1.0,
+     "n": 1000
+    },
+    "fr_short": {
+     "R@1": 0.578,
+     "R@5": 0.843,
+     "R@10": 0.928,
+     "MRR@10": 0.6931,
+     "nDCG@10": 0.7497,
+     "R@100": 0.998,
+     "n": 1000
+    }
+   }
+  },
+  "v2_prod@sample150": {
+   "kind": "sample",
+   "members": "img:siglip2+cap:gemini:embeddinggemma+bm25:gemini@0.1",
+   "index_seconds_per_image": 1.3846250117000019,
+   "query_ms": 326.96675743333134,
+   "evaluated_on": "sample",
+   "metrics": {
+    "en_caption": {
+     "R@1": 0.62,
+     "R@5": 0.8667,
+     "R@10": 0.96,
+     "MRR@10": 0.7359,
+     "nDCG@10": 0.7902,
+     "R@100": 1.0,
+     "n": 150
+    },
+    "fr_caption": {
+     "R@1": 0.6,
+     "R@5": 0.8533,
+     "R@10": 0.9533,
+     "MRR@10": 0.7131,
+     "nDCG@10": 0.771,
+     "R@100": 1.0,
+     "n": 150
+    },
+    "fr_short": {
+     "R@1": 0.6067,
+     "R@5": 0.8333,
+     "R@10": 0.9267,
+     "MRR@10": 0.7121,
+     "nDCG@10": 0.7637,
+     "R@100": 1.0,
+     "n": 150
+    }
+   }
+  },
+  "v2_prod+rerank_mmarco_gemini_top20@sample150": {
+   "kind": "rerank",
+   "base": "v2_prod",
+   "index_seconds_per_image": 1.3846250117000019,
+   "query_ms": 4483.81164365555,
+   "metrics": {
+    "en_caption": {
+     "R@1": 0.4,
+     "R@5": 0.76,
+     "R@10": 0.8867,
+     "MRR@10": 0.5581,
+     "nDCG@10": 0.6371,
+     "R@100": 1.0,
+     "n": 150
+    },
+    "fr_caption": {
+     "R@1": 0.5267,
+     "R@5": 0.8133,
+     "R@10": 0.8867,
+     "MRR@10": 0.6388,
+     "nDCG@10": 0.6985,
+     "R@100": 1.0,
+     "n": 150
+    },
+    "fr_short": {
+     "R@1": 0.4733,
+     "R@5": 0.7733,
+     "R@10": 0.88,
+     "MRR@10": 0.6048,
+     "nDCG@10": 0.6709,
+     "R@100": 1.0,
+     "n": 150
+    }
+   }
+  }
+ }
+}

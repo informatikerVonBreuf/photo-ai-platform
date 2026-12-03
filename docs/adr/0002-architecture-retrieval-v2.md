@@ -35,6 +35,28 @@ les résultats ; la calibration donne 0,078 et une marge relative de 0,04
 (93 % du rappel conservé, 8 résultats en moyenne contre ~160 pour TinyCLIP à
 rappel égal).
 
+### Choix de l'embedder de légendes (nDCG@10, fusionné avec SigLIP 2)
+
+| Embedder | EN | FR | FR court | Requête CPU | RAM |
+| --- | --- | --- | --- | --- | --- |
+| **EmbeddingGemma 300M** | **0,836** | **0,807** | **0,744** | **88 ms** | 0,7 Go |
+| GTE multilingual base | 0,805 | 0,776 | 0,717 | 99 ms | 1,2 Go |
+| Qwen3-Embedding 0.6B | 0,795 | 0,770 | 0,708 | 481 ms | 4,6 Go |
+| Nomic embed text v1.5 | 0,803 | 0,704 | 0,653 | 67 ms | 0,3 Go |
+
+Gain de SigLIP 2 + légendes sur SigLIP 2 seul (bootstrap apparié, IC 95 %) :
+EN +2,2 [1,2 ; 3,3], FR +4,7 [3,5 ; 5,9], FR court +4,2 [3,1 ; 5,5].
+
+### Reranking cross-encoder (rejeté)
+
+mMARCO mMiniLM-L12 sur le top 20 de la v2, échantillon apparié de 150
+requêtes par famille : nDCG@10 0,790 → 0,637 (EN), 0,771 → 0,699 (FR),
+0,764 → 0,671 (FR court), pour 4,5 s par requête sur le CPU cible. Le modèle
+juge des passages pour des questions (MS MARCO), pas l'adéquation d'une
+description de photo à une requête : il dégrade le classement. Aucun
+cross-encoder texte n'est retenu ; la vérification fine reste le rôle du
+juge VLM, qui regarde les pixels.
+
 ## Décision
 
 1. **Encodeur image : SigLIP 2 base/16-224** à la place de TinyCLIP
