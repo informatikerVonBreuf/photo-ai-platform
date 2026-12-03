@@ -124,9 +124,12 @@ services:
       <<: *backend-environment
       PHOTO_AI_EMBEDDING_SERVICE_ENABLED: "true"
       PHOTO_AI_VECTOR_SEARCH_ENABLED: "true"
+      # Offline reverse geocoding (scripts/download_geonames.py, ADR 0004).
+      PHOTO_AI_GEONAMES_DIR: /data/geonames
     volumes:
       - photo_storage:/data/photos
       - ./ml/model_registry.json:/config/model_registry.json:ro
+      - ${GEONAMES_DIR:-./data/geonames}:/data/geonames:ro
     depends_on:
       postgres:
         condition: service_healthy

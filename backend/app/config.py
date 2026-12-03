@@ -128,6 +128,12 @@ class Settings(BaseSettings):
     caption_embedding_model: str = "embeddinggemma:300m"
     caption_collection: str = "photos_caption_v1"
     caption_score_threshold: float | None = Field(default=None, ge=-1, le=1)
+    # Query understanding (ADR 0004): dates, places and "how many / when"
+    # questions, from EXIF + an offline GeoNames gazetteer.
+    query_understanding_enabled: bool = True
+    metadata_filter_weight: float = Field(default=2.0, ge=0, le=10)
+    metadata_result_limit: int = Field(default=500, ge=10, le=5000)
+    geonames_dir: Path | None = None
     # Grounded answers ("ask your photos"): local Ollama model by default.
     answer_provider: Literal["ollama", "gemini"] = "ollama"
     answer_model: str = "qwen3:1.7b"

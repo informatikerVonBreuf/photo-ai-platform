@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -1132,10 +1133,130 @@ class Database:
                 """
                 SELECT id, url, storage_key, content_type, original_filename,
                        caption, tags, ai_caption, ai_tags, library_id,
-                       shooting_id
+                       shooting_id, taken_at, place_label
                 FROM photos
                 WHERE id = ANY(%s)
                 """,
                 (photo_ids,),
             ).fetchall()
             return {str(row["id"]): dict(row) for row in rows}
+
+    # ------------------------------------------------------ capture metadata
+
+    def update_photo_capture(
+        self,
+        photo_id: str,
+        *,
+        capture: dict[str, Any],
+        location: dict[str, Any] | None,
+        place_keys: list[str],
+        nearby_place_keys: list[str],
+        place_label: str,
+    ) -> None:
+        camera = " ".join(
+            part for part in (capture.get("camera_make"), capture.get("camera_model")) if part
+        )
+        taken_at = capture.get("taken_at")
+        if isinstance(taken_at, str):
+            taken_at = datetime.fromisoformat(taken_at)
+        with self.pool.connection() as connection:
+            connection.execute(
+                """
+                UPDATE photos
+                SET taken_at = %(taken_at)s,
+                    utc_offset_minutes = %(offset)s,
+                    latitude = %(latitude)s,
+                    longitude = %(longitude)s,
+                    camera = %(camera)s,
+                    country_code = %(country)s,
+                    place_label = %(label)s,
+                    place_keys = %(keys)s,
+                    nearby_place_keys = %(nearby)s,
+                    metadata = metadata || %(extra)s,
+                    metadata_indexed_at = now()
+                WHERE id = %(id)s
+                """,
+                {
+                    "id": photo_id,
+                    "taken_at": taken_at,
+                    "offset": capture.get("utc_offset_minutes"),
+                    "latitude": capture.get("latitude"),
+                    "longitude": capture.get("longitude"),
+                    "camera": camera,
+                    "country": (location or {}).get("country_code"),
+                    "label": place_label,
+                    "keys": place_keys,
+                    "nearby": nearby_place_keys,
+                    "extra": Jsonb({"capture": capture, "location": location}),
+                },
+            )
+
+    def missing_place_keys(self, keys: list[str]) -> list[str]:
+        if not keys:
+            return []
+        with self.pool.connection() as connection:
+            rows = connection.execute(
+                "SELECT key FROM places WHERE key = ANY(%s)", (keys,)
+            ).fetchall()
+        known = {row["key"] for row in rows}
+        return [key for key in dict.fromkeys(keys) if key not in known]
+
+    def upsert_places(self, places: list[dict[str, Any]]) -> None:
+        if not places:
+            return
+        with self.pool.connection() as connection:
+            for place in places:
+                connection.execute(
+                    """
+                    INSERT INTO places (key, level, name, aliases)
+                    VALUES (%(key)s, %(level)s, %(name)s, %(aliases)s)
+                    ON CONFLICT (key) DO UPDATE
+                    SET level = EXCLUDED.level, name = EXCLUDED.name,
+                        aliases = EXCLUDED.aliases, updated_at = now()
+                    """,
+                    place,
+                )
+
+    def place_rows(self) -> list[dict[str, Any]]:
+        with self.pool.connection() as connection:
+            rows = connection.execute(
+                "SELECT key, level, name, aliases FROM places"
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def places_version(self) -> tuple[int, str]:
+        with self.pool.connection() as connection:
+            row = connection.execute(
+                "SELECT count(*) AS n, coalesce(max(updated_at)::text, '') AS last FROM places"
+            ).fetchone()
+        return int(row["n"]), str(row["last"])
+
+    def metadata_candidates(
+        self, *, library_id: str | None = None, shooting_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        """Capture date and places of every photo in scope (for filters)."""
+        with self.pool.connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, taken_at, country_code, place_keys, nearby_place_keys,
+                       place_label
+                FROM photos
+                WHERE (%(library_id)s::text IS NULL OR library_id = %(library_id)s::text)
+                  AND (%(shooting_id)s::text IS NULL OR shooting_id = %(shooting_id)s::text)
+                """,
+                {"library_id": library_id, "shooting_id": shooting_id},
+            ).fetchall()
+        return [{**dict(row), "id": str(row["id"])} for row in rows]
+
+    def photo_ids_for_metadata(self, *, only_missing: bool, limit: int = 100_000) -> list[str]:
+        with self.pool.connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT id FROM photos
+                WHERE NOT %(only_missing)s OR metadata_indexed_at IS NULL
+                ORDER BY created_at
+                LIMIT %(limit)s
+                """,
+                {"only_missing": only_missing, "limit": limit},
+            ).fetchall()
+        return [str(row["id"]) for row in rows]

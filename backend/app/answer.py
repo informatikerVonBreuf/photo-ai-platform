@@ -19,9 +19,12 @@ import re
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Protocol
 
 import httpx
+
+from .aggregation import format_day
 
 MAX_CARD_CHARS = 700
 LABEL_PATTERN = re.compile(r"\[?P(\d{1,2})\]?")
@@ -36,7 +39,8 @@ ANSWER_INSTRUCTION = (
     "question ; sinon found=false, photos=[] et dis brièvement qu'aucune "
     "photo ne correspond.\n"
     "- photos : les étiquettes des fiches utilisées, par pertinence.\n"
-    "- answer : 1 à 4 phrases, cite les fiches entre crochets, ex. [P2]. "
+    "- answer : 1 ou 2 phrases courtes (moins de 40 mots) ; cite seulement les "
+    "fiches qui répondent, entre crochets, ex. [P2] ; ne décris pas chaque fiche. "
     "N'invente aucun détail absent des fiches ; si une fiche est ambiguë, "
     "dis-le."
 )
@@ -61,8 +65,10 @@ QUESTION_FILLER = frozenset(
 
 
 def search_query_from_question(question: str) -> str:
-    tokens = re.findall(r"[\w'-]+", question.casefold())
-    kept = [token for token in tokens if token not in QUESTION_FILLER]
+    # Original casing is kept: "Nice" (the city) and "nice" are told apart
+    # by the query parser.
+    tokens = re.findall(r"[\w'-]+", question)
+    kept = [token for token in tokens if token.casefold() not in QUESTION_FILLER]
     return " ".join(kept) or question.strip()
 
 
@@ -121,6 +127,12 @@ def card_text(result: dict[str, Any]) -> str:
     tags = [*(result.get("tags") or []), *(result.get("ai_tags") or [])]
     if tags:
         parts.append("Mots-clés : " + ", ".join(dict.fromkeys(str(tag) for tag in tags)))
+    taken_at = result.get("taken_at")
+    if taken_at:
+        moment = taken_at if isinstance(taken_at, datetime) else datetime.fromisoformat(str(taken_at))
+        parts.append(f"Date : {format_day(moment)}")
+    if result.get("place_label"):
+        parts.append(f"Lieu : {result['place_label']}")
     for key, label in (
         ("library_name", "Bibliothèque"),
         ("shooting_name", "Séance"),
@@ -181,6 +193,7 @@ async def answer_question(
     results: Sequence[dict[str, Any]],
     *,
     max_cards: int = 8,
+    instruction: str = ANSWER_INSTRUCTION,
 ) -> GroundedAnswer:
     cards = build_evidence(results, max_cards=max_cards)
     started = time.perf_counter()
@@ -193,7 +206,7 @@ async def answer_question(
             model="none",
             latency_ms=0.0,
         )
-    payload, usage = await client.complete(ANSWER_INSTRUCTION, render_user_prompt(question, cards))
+    payload, usage = await client.complete(instruction, render_user_prompt(question, cards))
     found, answer, citations, invalid = validate_answer(payload, cards)
     if found and not citations:
         # A positive answer without usable evidence is not trustworthy.
@@ -268,6 +281,14 @@ class OllamaAnswerClient:
             for key, source in (("input_tokens", "prompt_eval_count"), ("output_tokens", "eval_count"))
             if isinstance(body.get(source), int)
         }
+        # Where the time goes: reading the cards (prompt) vs writing the answer.
+        for key, source in (
+            ("load_ms", "load_duration"),
+            ("prompt_ms", "prompt_eval_duration"),
+            ("generation_ms", "eval_duration"),
+        ):
+            if isinstance(body.get(source), int):
+                usage[key] = body[source] // 1_000_000
         return parse_json_text(body.get("message", {}).get("content", "")), usage
 
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import os
 import uuid
 from datetime import datetime
@@ -13,10 +14,11 @@ from urllib.parse import urlparse
 
 import httpx
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field, field_validator
 
+from .aggregation import AGGREGATE_INTENTS, PhotoFact, answer_aggregate, visual_terms
 from .answer import answer_question, search_query_from_question
 from .cloud_vlm import GeminiVlmJudgeClient
 from .clustering import cluster_photos
@@ -24,6 +26,8 @@ from .config import Settings, endpoint_host, is_private_host
 from .database import Database
 from .model_registry import ModelRegistryError, registry_capabilities
 from .query_concepts import concept_coverage
+from .query_parser import ParsedQuery
+from .query_understanding import MetadataMatch, match_photos, scope_label
 from .queue import JobQueue
 from .retrieval import (
     LocalRetrievalClient,
@@ -873,6 +877,40 @@ async def enqueue_caption_job(request: Request, photo_id: str) -> str | None:
     return str(job["id"])
 
 
+async def enqueue_metadata_job(request: Request, photo_id: str) -> str:
+    """Read EXIF (date, GPS) and place names of a stored photo (worker)."""
+    database = database_from(request)
+    job = await asyncio.to_thread(database.create_photo_job, "PHOTO_METADATA", photo_id)
+    job_queue = getattr(request.app.state, "job_queue", None)
+    if job_queue is not None:
+        try:
+            await asyncio.to_thread(job_queue.enqueue, str(job["id"]))
+        except Exception:
+            # The worker also polls PostgreSQL.
+            pass
+    return str(job["id"])
+
+
+class MetadataBackfill(BaseModel):
+    only_missing: bool = True
+    limit: int = Field(default=100_000, ge=1, le=1_000_000)
+
+
+@router.post("/api/v1/index/metadata/backfill", status_code=202)
+async def metadata_backfill(request: Request, payload: MetadataBackfill) -> dict[str, object]:
+    """Index capture date and places of photos imported before ADR 0004.
+
+    New uploads are indexed by the ingest job; this is idempotent with
+    ``only_missing`` (default).
+    """
+    database = database_from(request)
+    photo_ids = await asyncio.to_thread(
+        database.photo_ids_for_metadata, only_missing=payload.only_missing, limit=payload.limit
+    )
+    job_ids = [await enqueue_metadata_job(request, photo_id) for photo_id in photo_ids]
+    return {"queued": len(job_ids)}
+
+
 class CaptionBackfill(BaseModel):
     limit: int = Field(default=1000, ge=1, le=100_000)
     library_id: str | None = Field(default=None, max_length=200)
@@ -1131,18 +1169,22 @@ class AskRequest(BaseModel):
     max_photos: int | None = Field(default=None, ge=1, le=20)
 
 
-@router.post("/api/v1/ask")
-async def ask_photos(request: Request, payload: AskRequest) -> dict[str, Any]:
-    """Answer a question about the library with cited photos (multimodal RAG).
-
-    Retrieval reuses the full search pipeline (lexical + image + caption
-    channels, RRF, text-evidence policy); generation only sees the evidence
-    cards of the retrieved photos and must cite them.
-    """
-    client = getattr(request.app.state, "answer_client", None)
-    if client is None:
-        raise HTTPException(status_code=503, detail="Answer model is not configured")
+async def ask_aggregate(request: Request, payload: AskRequest) -> dict[str, Any] | None:
+    """Exact answer for "how many / when / first / last" questions, else None."""
     settings = settings_from(request)
+    understanding = getattr(request.app.state, "query_understanding", None)
+    if understanding is None or not settings.query_understanding_enabled:
+        return None
+    try:
+        parsed = await asyncio.to_thread(understanding.parse, payload.question)
+    except Exception:  # the LLM path still works without it
+        return None
+    if parsed.intent not in AGGREGATE_INTENTS:
+        return None
+    return await answer_aggregate_question(request, payload, parsed)
+
+
+async def ask_retrieve(request: Request, payload: AskRequest) -> tuple[str, dict[str, Any], float]:
     started = perf_counter()
     search_query = search_query_from_question(payload.question)
     retrieved = await search(
@@ -1156,8 +1198,21 @@ async def ask_photos(request: Request, payload: AskRequest) -> dict[str, Any]:
         limit=None,
         use_vlm=False,
     )
+    return search_query, retrieved, (perf_counter() - started) * 1000
+
+
+async def ask_generate(
+    request: Request,
+    payload: AskRequest,
+    search_query: str,
+    retrieved: dict[str, Any],
+    retrieval_ms: float,
+) -> dict[str, Any]:
+    settings = settings_from(request)
+    client = getattr(request.app.state, "answer_client", None)
+    if client is None:
+        raise HTTPException(status_code=503, detail="Answer model is not configured")
     results = retrieved["results"]
-    retrieval_ms = (perf_counter() - started) * 1000
     try:
         answer = await answer_question(
             client,
@@ -1187,6 +1242,150 @@ async def ask_photos(request: Request, payload: AskRequest) -> dict[str, Any]:
         "warnings": retrieved.get("warnings", []),
     }
     return body
+
+
+@router.post("/api/v1/ask")
+async def ask_photos(request: Request, payload: AskRequest) -> dict[str, Any]:
+    """Answer a question about the library with cited photos (multimodal RAG).
+
+    Retrieval reuses the full search pipeline (lexical + image + caption
+    channels, RRF, text-evidence policy); generation only sees the evidence
+    cards of the retrieved photos and must cite them.
+
+    "How many / when / first / last" questions are aggregations over every
+    matching photo: they are answered exactly by code, not by the LLM, which
+    only ever sees a handful of cards (ADR 0004).
+    """
+    aggregate = await ask_aggregate(request, payload)
+    if aggregate is not None:
+        return aggregate
+    if getattr(request.app.state, "answer_client", None) is None:
+        raise HTTPException(status_code=503, detail="Answer model is not configured")
+    search_query, retrieved, retrieval_ms = await ask_retrieve(request, payload)
+    return await ask_generate(request, payload, search_query, retrieved, retrieval_ms)
+
+
+def sse_event(event: str, data: dict[str, Any]) -> str:
+    payload = json.dumps(data, ensure_ascii=False, default=str)
+    return "event: " + event + "\n" + "data: " + payload + "\n\n"
+
+
+@router.post("/api/v1/ask/stream")
+async def ask_photos_stream(request: Request, payload: AskRequest) -> StreamingResponse:
+    """Same answer as /ask, in two steps (Server-Sent Events).
+
+    ``retrieval`` arrives as soon as the photos are found (~1 s), ``answer``
+    when the local model has written it (~30 s on the target CPU): the user
+    sees the evidence first instead of waiting for the whole answer (ADR 0004).
+    """
+    settings = settings_from(request)
+
+    async def events():
+        try:
+            aggregate = await ask_aggregate(request, payload)
+            if aggregate is not None:
+                yield sse_event("answer", aggregate)
+                return
+            if getattr(request.app.state, "answer_client", None) is None:
+                raise HTTPException(status_code=503, detail="Answer model is not configured")
+            search_query, retrieved, retrieval_ms = await ask_retrieve(request, payload)
+            cards = retrieved["results"][: payload.max_photos or settings.answer_max_cards]
+            yield sse_event("retrieval", {
+                "search_query": search_query,
+                "latency_ms": round(retrieval_ms, 1),
+                "photos": [
+                    {
+                        "label": f"P{index}",
+                        "photo_id": str(item["id"]),
+                        "url": item.get("url"),
+                        "original_filename": item.get("original_filename"),
+                    }
+                    for index, item in enumerate(cards, start=1)
+                ],
+            })
+            yield sse_event(
+                "answer",
+                await ask_generate(request, payload, search_query, retrieved, retrieval_ms),
+            )
+        except HTTPException as exc:
+            yield sse_event("error", {"status": exc.status_code, "detail": exc.detail})
+        except Exception as exc:  # surfaced to the client, never a broken stream
+            yield sse_event("error", {"status": 500, "detail": exc.__class__.__name__})
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+async def answer_aggregate_question(
+    request: Request, payload: AskRequest, parsed: ParsedQuery
+) -> dict[str, Any]:
+    started = perf_counter()
+    database = database_from(request)
+    candidates = await asyncio.to_thread(
+        database.metadata_candidates,
+        library_id=payload.library_id,
+        shooting_id=payload.shooting_id,
+    )
+    by_id = {row["id"]: row for row in candidates}
+    selected = [row["id"] for row in candidates]
+    match = match_photos(parsed, candidates)
+    if match is not None:
+        # Counts use direct place matches; neighbouring districts only when
+        # nothing matched directly.
+        selected = match.photo_ids[: match.direct] or match.photo_ids
+    terms = visual_terms(parsed.content_tokens)
+    strategy = "metadata" if match is not None else "library"
+    if terms:
+        # "Combien de photos de chats à Lyon ?": count the retrieved set.
+        retrieved = await search(
+            request,
+            mode="text",
+            query=search_query_from_question(payload.question),
+            images=None,
+            reference_logic="rrf",
+            library_id=payload.library_id,
+            shooting_id=payload.shooting_id,
+            limit=None,
+            use_vlm=False,
+        )
+        allowed = set(selected)
+        selected = [str(item["id"]) for item in retrieved["results"] if str(item["id"]) in allowed]
+        strategy += "+search"
+    facts = [
+        PhotoFact(photo_id, by_id[photo_id].get("taken_at"), by_id[photo_id].get("place_label"))
+        for photo_id in selected
+        if photo_id in by_id
+    ]
+    result = answer_aggregate(parsed.intent, facts, scope=scope_label(parsed))
+    rows = await asyncio.to_thread(database.get_photos, result.photo_ids)
+    return {
+        "found": result.found,
+        "answer": result.answer,
+        "citations": [
+            {
+                "label": f"P{index}",
+                "photo_id": photo_id,
+                "url": rows.get(photo_id, {}).get("url"),
+                "original_filename": rows.get(photo_id, {}).get("original_filename"),
+            }
+            for index, photo_id in enumerate(result.photo_ids, start=1)
+        ],
+        "invalid_citations": [],
+        "grounded": True,
+        "model": "aggregation",
+        "latency_ms": round((perf_counter() - started) * 1000, 1),
+        "usage": {},
+        "aggregation": {
+            "intent": result.intent,
+            "value": result.value,
+            "photos_counted": len(facts),
+            "strategy": strategy,
+            "filters": parsed.as_dict(),
+        },
+    }
 
 
 @router.post("/api/v1/assistant")
@@ -1530,6 +1729,68 @@ async def search(
     }
     timings: dict[str, float] = diagnostics["stage_timings_ms"]
 
+    # Dates and places named in the query ("Noël 2023 à Lyon") become
+    # filters on capture metadata (ADR 0004).
+    parsed_query: ParsedQuery | None = None
+    metadata_match: MetadataMatch | None = None
+    understanding = getattr(request.app.state, "query_understanding", None)
+    if (
+        mode in {"text", "hybrid"}
+        and normalized_query
+        and settings.query_understanding_enabled
+        and understanding is not None
+    ):
+        stage_started = perf_counter()
+        try:
+            parsed_query = await asyncio.to_thread(understanding.parse, normalized_query)
+            if parsed_query.date is not None or parsed_query.place_keys:
+                candidates = await asyncio.to_thread(
+                    database.metadata_candidates,
+                    library_id=library_id,
+                    shooting_id=shooting_id,
+                )
+                metadata_match = match_photos(parsed_query, candidates)
+            diagnostics["query_understanding"] = {
+                **parsed_query.as_dict(),
+                "place_names": understanding.place_names(sorted(parsed_query.place_keys)),
+                "matched_photos": (
+                    None if metadata_match is None else len(metadata_match.photo_ids)
+                ),
+            }
+        except Exception as exc:
+            parsed_query, metadata_match = None, None
+            warnings.append(f"query_understanding_unavailable:{exc.__class__.__name__}")
+        finally:
+            timings["query_understanding"] = round((perf_counter() - stage_started) * 1000, 2)
+        if metadata_match is not None and parsed_query is not None and (
+            not metadata_match.photo_ids or parsed_query.metadata_only
+        ):
+            # Only a date/place (or nothing matches it): the answer is exact.
+            ids = metadata_match.photo_ids[: limit or settings.metadata_result_limit]
+            rows = await asyncio.to_thread(database.get_photos, ids)
+            results = [
+                {
+                    **rows[photo_id],
+                    "id": photo_id,
+                    "score": 1.0 / (settings.rrf_rank_constant + rank),
+                    "channels": {"metadata_filter": {"rank": rank, "raw_score": None}},
+                }
+                for rank, photo_id in enumerate(ids, start=1)
+                if photo_id in rows
+            ]
+            timings["total"] = round((perf_counter() - search_started) * 1000, 2)
+            diagnostics["candidate_counts"] = {"returned": len(results)}
+            return {
+                "results": results,
+                "count": len(results),
+                "strategy": "metadata_filter" if results else "metadata_no_match",
+                "channels": ["metadata_filter"],
+                "warnings": warnings,
+                "query": normalized_query,
+                "diagnostics": diagnostics,
+                "reference_logic": reference_logic,
+            }
+
     if mode in {"text", "hybrid"}:
         if not normalized_query:
             raise HTTPException(
@@ -1658,6 +1919,32 @@ async def search(
             2,
         )
 
+    if metadata_match is not None and metadata_match.photo_ids and parsed_query is not None:
+        # Visual words + a date/place: photos matching the constraints form
+        # a strongly weighted channel, ranked by how well they match the
+        # visual part of the query (soft filter, see module docstring).
+        stage_started = perf_counter()
+        boost_ids = metadata_match.photo_ids[: settings.metadata_result_limit]
+        ranked: list[dict[str, Any]] = [{"id": photo_id} for photo_id in boost_ids]
+        if settings.vector_search_enabled and retrieval is not None:
+            try:
+                embedding = await retrieval.embed_text(parsed_query.residual or normalized_query)
+                scored = await retrieval.vector_search(
+                    embedding["vector"],
+                    limit=len(boost_ids),
+                    library_id=library_id,
+                    shooting_id=shooting_id,
+                    score_threshold=-1.0,
+                    photo_ids=boost_ids,
+                )
+                scored_ids = {str(item["id"]) for item in scored}
+                ranked = scored + [item for item in ranked if item["id"] not in scored_ids]
+            except Exception as exc:
+                warnings.append(f"metadata_rank_unavailable:{exc.__class__.__name__}")
+        channels["metadata_filter"] = await enrich_vector_results(database, ranked)
+        successful_channels.append("metadata_filter")
+        timings["metadata_filter"] = round((perf_counter() - stage_started) * 1000, 2)
+
     if not successful_channels:
         raise HTTPException(
             status_code=503,
@@ -1672,7 +1959,7 @@ async def search(
         channels,
         rank_constant=settings.rrf_rank_constant,
         limit=candidate_limit,
-        weights=settings.rrf_weights,
+        weights={"metadata_filter": settings.metadata_filter_weight, **settings.rrf_weights},
     )
     results = apply_reference_logic(
         results,
@@ -1692,7 +1979,11 @@ async def search(
             results,
             query=normalized_query,
             lexical_results=channels.get("lexical", []),
-            semantic_results=channels.get("caption_dense", []),
+            # Matching the named date/place is evidence too.
+            semantic_results=[
+                *channels.get("caption_dense", []),
+                *channels.get("metadata_filter", []),
+            ],
         )
         timings["text_evidence"] = round(
             (perf_counter() - stage_started) * 1000,

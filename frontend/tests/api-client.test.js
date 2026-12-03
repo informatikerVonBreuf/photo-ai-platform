@@ -57,3 +57,22 @@ test("askPhotos posts the question and resolves citation media URLs", async () =
   assert.deepEqual(JSON.parse(call.options.body), { question: "As-tu des girafes ?", library_id: "lib-1" });
   assert.equal(payload.citations[0].url, "/media/p1.jpg");
 });
+
+test("askPhotosStream yields the photos before the answer", async () => {
+  const { askPhotosStream } = await import("../src/api/client.js");
+  const event = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
+  const photo = { label: "P1", photo_id: "p1", url: "/media/p1.jpg" };
+  const stream =
+    event("retrieval", { photos: [photo] }) +
+    event("answer", { found: true, answer: "Oui [P1].", citations: [photo] });
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url, options });
+    return new Response(stream, { status: 200, headers: { "content-type": "text/event-stream" } });
+  };
+  const seen = [];
+  const answer = await askPhotosStream("As-tu des girafes ?", { onRetrieval: (r) => seen.push(r) });
+  assert.equal(calls.at(-1).url, "/api/v1/ask/stream");
+  assert.equal(seen[0].photos[0].photo_id, "p1");
+  assert.equal(answer.found, true);
+  assert.equal(answer.citations[0].url, "/media/p1.jpg");
+});
