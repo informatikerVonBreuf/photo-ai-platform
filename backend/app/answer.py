@@ -130,7 +130,10 @@ def card_text(result: dict[str, Any]) -> str:
     taken_at = result.get("taken_at")
     if taken_at:
         moment = taken_at if isinstance(taken_at, datetime) else datetime.fromisoformat(str(taken_at))
-        parts.append(f"Date : {format_day(moment)}")
+        when = format_day(moment)
+        if (moment.hour, moment.minute) != (0, 0):
+            when += f" à {moment.hour} h {moment.minute:02d}"  # "de nuit", "le matin"
+        parts.append(f"Date : {when}")
     if result.get("place_label"):
         parts.append(f"Lieu : {result['place_label']}")
     for key, label in (
