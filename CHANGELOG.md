@@ -2,6 +2,36 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [0.5.0] — 2026-12-04
+
+### Ajouté
+- Date de prise de vue et GPS lus dans l'EXIF à l'import, lieux par
+  géocodage inverse **hors ligne** (GeoNames + noms de pays CLDR) :
+  colonnes `taken_at`, `place_keys`, `place_label`, table `places`,
+  `POST /api/v1/index/metadata/backfill`
+  ([ADR 0004](docs/adr/0004-metadonnees-et-comprehension-des-requetes.md)).
+- Compréhension des requêtes par règles, FR + EN : dates, mois, saisons,
+  « l'été dernier », fêtes selon le pays de la photo (Noël, 14 juillet,
+  nouvel an chinois…), lieux présents dans la bibliothèque. Filtres
+  affichés dans l'interface (📅 / 📍). Sur PhotoBench (albums réels) :
+  nDCG@10 0,446 → 0,616 (EN) et 0,410 → 0,579 (FR).
+- `/ask` répond **par le code** aux questions « combien », « quand »,
+  « première / dernière fois », avec les photos à l'appui.
+- `POST /api/v1/ask/stream` (Server-Sent Events) : les photos retrouvées
+  s'affichent dès la fin de la recherche, la réponse rédigée suit.
+- Benchmarks : PhotoBench FR/EN (`ml/evaluation/photobench.py`), poids de
+  fusion par langue, juge VLM listwise, latence de `/ask`, agrégations.
+
+### Modifié
+- Consigne de réponse plus concise : `/ask` 18 % plus rapide (p50 27,7 s →
+  22,8 s sur la machine cible) sans perte de citations.
+- Les fiches de preuve envoyées au modèle portent la date et le lieu.
+
+### Évalué et rejeté
+- Métadonnées converties en texte (+0,01), poids de fusion par langue
+  (+0,003), juge VLM listwise (−12 points sur la bonne photo en tête),
+  4 fiches au lieu de 8 (−15 points de citations).
+
 ## [0.4.0] — 2026-12-03
 
 ### Ajouté

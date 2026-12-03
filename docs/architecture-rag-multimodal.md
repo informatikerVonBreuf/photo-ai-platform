@@ -1,4 +1,4 @@
-# Architecture du RAG multimodal (v2)
+# Architecture du RAG multimodal (v2.1)
 
 Ce document décrit le système de recherche et de réponse de Multipix tel
 qu'il est implémenté, les raisons de chaque choix et les mesures qui les
@@ -23,6 +23,8 @@ flowchart TB
         U[Import photo] --> J1[INGEST_PHOTO<br/>worker]
         J1 --> S2[SigLIP 2<br/>vecteur image]
         S2 --> QI[(Qdrant<br/>photos_siglip2_v1)]
+        J1 --> MD[EXIF : date, GPS<br/>géocodage hors ligne]
+        MD --> PG
         U --> J2[ENRICH_PHOTO<br/>enricher]
         J2 --> CAP[Légende FR/EN + tags<br/>Gemini opt-in]
         CAP --> PG[(PostgreSQL<br/>tsvector)]
@@ -33,12 +35,16 @@ flowchart TB
     end
 
     subgraph query[Recherche, interactive]
-        Q[Requête FR/EN] --> C1[Canal image<br/>SigLIP 2 texte]
-        Q --> C2[Canal légendes<br/>EmbeddingGemma]
-        Q --> C3[Canal lexical<br/>PostgreSQL]
-        C1 --> RRF[RRF pondérée<br/>1 : 1 : 0,1]
+        Q[Requête FR/EN] --> QP[Analyse par règles<br/>dates, fêtes, lieux]
+        QP -->|date/lieu seuls| MF[Photos correspondantes<br/>réponse exacte]
+        QP --> C1[Canal image<br/>SigLIP 2 texte]
+        QP --> C2[Canal légendes<br/>EmbeddingGemma]
+        QP --> C3[Canal lexical<br/>PostgreSQL]
+        QP --> C4[Canal métadonnées<br/>poids 2]
+        C1 --> RRF[RRF pondérée<br/>1 : 1 : 0,1 : 2]
         C2 --> RRF
         C3 --> RRF
+        C4 --> RRF
         RRF --> EV[Politique de preuve<br/>lexicale ou sémantique]
         EV --> JG{Vérification VLM ?}
         JG -->|option| VLM[Juge pixels<br/>SmolVLM / Gemini]
@@ -47,7 +53,9 @@ flowchart TB
     end
 
     subgraph ask[Réponse ancrée, /api/v1/ask]
-        QQ[Question] --> RW[Réécriture<br/>question → requête]
+        QQ[Question] --> AG{combien / quand ?}
+        AG -->|oui| AGG[Agrégation exacte<br/>par le code]
+        AG -->|non| RW[Réécriture<br/>question → requête]
         RW --> query
         R --> CARDS[Fiches P1..Pn<br/>légendes, tags, albums]
         CARDS --> LLM[LLM, sortie JSON contrainte<br/>Ollama ou Gemini opt-in]
@@ -75,6 +83,31 @@ jamais moyennées : la fusion se fait sur les rangs.
 **Lexical (PostgreSQL).** Correspondance exacte sur noms de fichiers, tags,
 albums et légendes. Faible sur des descriptions libres, il est conservé avec
 un poids de 0,1 pour les noms propres et comme preuve textuelle.
+
+## Dates, lieux et questions d'agrégation (ADR 0004)
+
+Une photothèque personnelle porte une structure que COCO n'a pas : la date
+et le lieu de chaque photo. Sur PhotoBench (trois albums réels), les
+embeddings, même enrichis de légendes contenant la date et le lieu, ne
+retrouvent quasiment rien sur « photos de novembre 2022 » ou « photos à
+Nankin » (nDCG@10 ≈ 0,07).
+
+- **À l'import**, le worker lit l'EXIF (date locale, fuseau, GPS, appareil)
+  et traduit le GPS en hiérarchie de lieux hors ligne (GeoNames : localité,
+  quartier, district, département/préfecture, région, pays). Sans frontières
+  dans GeoNames, les districts voisins plausibles sont gardés en second rang.
+- **À la requête**, un analyseur par règles (< 1 ms) extrait dates, mois,
+  saisons, fêtes (dépendantes du pays de la photo) et lieux, uniquement parmi
+  les lieux présents dans la bibliothèque. Une requête qui n'est qu'une date
+  ou un lieu renvoie exactement les photos correspondantes ; sinon, ces
+  photos forment un canal de fusion de poids 2 ; si aucune photo ne
+  correspond, la réponse est vide.
+- **Dans `/ask`**, « combien », « quand », « première / dernière fois » sont
+  des agrégations : le code compte et date les photos correspondantes,
+  sans LLM, et cite des photos à l'appui.
+
+Résultat sur PhotoBench : nDCG@10 0,446 → 0,616 en anglais, 0,410 → 0,579
+en français (+0,17, IC95 [+0,13 ; +0,21]).
 
 ## Fusion et sortie de taille variable
 
@@ -134,7 +167,9 @@ cross-encoder, sont dans
 | Recherche texte (3 canaux + fusion), 30 requêtes FR | p50 1,07 s, p95 1,53 s |
 | Encodage texte SigLIP 2 (conteneur, 4 threads) | ~540 ms |
 | Embedding requête EmbeddingGemma | ~90–250 ms |
-| Réponse ancrée Gemma 4 E2B (8 fiches) | p50 30 s ; abstention sans appel au LLM si rien n'est retrouvé |
+| Analyse de la requête (dates, lieux) | p50 0,9 ms |
+| Réponse ancrée Gemma 4 E2B (8 fiches, consigne concise) | p50 22,8 s ; photos affichées dès ~1 s (`/ask/stream`) |
+| Question « combien / quand » | réponse exacte sans LLM, quelques ms |
 | Réponse ancrée Gemini flash-lite (opt-in) | p50 0,7 s |
 
 La quantification dynamique int8 de la tour texte SigLIP 2 divise sa
@@ -144,8 +179,11 @@ rejetée, les seuils et le classement mesurés ne seraient plus valides.
 ## Limites connues
 
 - COCO est un proxy : une seule image pertinente par requête, photos grand
-  public. Le jeu produit annoté (60 intentions, pertinences multiples,
-  requêtes sans réponse) reste à constituer.
+  public. PhotoBench (albums réels) le complète depuis l'ADR 0004, mais ses
+  albums sont chinois et ses requêtes françaises sont traduites : aucun jeu
+  de photothèque française annotée n'existe encore.
+- Les visages ne sont pas indexés (biométrie) ; sur PhotoBench, un oracle
+  de visages ajouterait encore +0,05 nDCG@10.
 - Le canal légendes vaut ce que vaut le captionneur ; le gain mesuré repose
   sur Gemini (opt-in).
 - Sur la machine cible, le gestionnaire de mémoire de WSL/Docker peut

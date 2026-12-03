@@ -16,8 +16,13 @@ Gemini) ne sont utilisés que si on les active explicitement, rôle par rôle.
 - **Retrieval hybride mesuré** : SigLIP 2 (pixels) + légendes multilingues
   EmbeddingGemma + lexical PostgreSQL, fusionnés par RRF pondérée, seuils
   calibrés et politique de preuve textuelle.
+- **Dates et lieux compris** : « Noël 2023 à Lyon », « photos de l'été
+  dernier », « à Nankin » deviennent des filtres sur l'EXIF et un géocodage
+  inverse hors ligne (GeoNames) ; les questions « combien / quand » reçoivent
+  une réponse exacte calculée par le code.
 - **RAG ancré** : `POST /api/v1/ask` répond à partir de fiches de preuve, en
   JSON contraint ; chaque citation est vérifiée, sinon le système s'abstient.
+  `/api/v1/ask/stream` affiche les photos dès la fin de la recherche.
 - **Évaluation reproductible** : benchmark COCO à vérité terrain humaine
   (FR/EN), bootstrap apparié, calibration sur split séparé, rapports versionnés.
 - **Vie privée par conception** : services liés à `127.0.0.1`, cloud opt-in
@@ -34,6 +39,21 @@ Gemini) ne sont utilisés que si on les active explicitement, rôle par rôle.
 Détails, options écartées (cross-encoder, Qwen3-Embedding, GTE, Nomic) et
 intervalles de confiance : [ADR 0002](docs/adr/0002-architecture-retrieval-v2.md)
 et [`reports/benchmarks/`](reports/benchmarks/coco_val2017_1k/results.md).
+
+### Photothèques réelles (PhotoBench, KDD 2026 : 3 albums, 300 requêtes)
+
+COCO n'a ni dates ni lieux. Sur trois vraies photothèques, avec des
+requêtes comme « photos de novembre 2022 » ou « forêt dans le district de
+Xihu » :
+
+| Système | nDCG@10 EN | nDCG@10 FR | Requêtes date/lieu seules |
+| --- | --- | --- | --- |
+| v2 (images + légendes) | 0,446 | 0,410 | 0,07 / 0,11 |
+| **v2.1 + dates et lieux (ADR 0004)** | **0,616** | **0,579** | **0,81 / 0,81** |
+
+Gain +0,17 (IC95 [+0,13 ; +0,21]) dans les deux langues. Les pistes
+mesurées sans gain (métadonnées en texte, poids par langue, juge listwise)
+sont documentées dans l'[ADR 0004](docs/adr/0004-metadonnees-et-comprehension-des-requetes.md).
 
 ## Architecture
 
@@ -62,6 +82,7 @@ Copy-Item .env.example .env                     # puis renseigner les mots de pa
 python scripts\provision_embedding_model.py --model-id siglip2-base-patch16-224 --accept-license
 .\scripts\prepare_backend_wheels.ps1
 .\scripts\prepare_embedding_wheels.ps1
+python scripts\download_geonames.py --countries FR   # lieux hors ligne (≈ 60 Mo)
 docker compose --profile ml --profile ollama up -d --build
 docker compose exec ollama ollama pull embeddinggemma:300m
 docker compose exec ollama ollama pull gemma4:e2b
@@ -81,6 +102,8 @@ ne pas activer le profil `ollama` et pointer l'API vers lui :
 
 Après un changement d'encodeur, réindexer :
 `POST /api/v1/index/images/reindex` puis `POST /api/v1/index/captions/backfill`.
+Pour des photos importées avant la v0.5 : `POST /api/v1/index/metadata/backfill`
+(dates et lieux).
 
 Activer les rôles cloud (légendes Gemini, juge, réponses) :
 voir [docs/exploitation.md](docs/exploitation.md#fournisseurs-cloud-opt-in).
@@ -102,6 +125,9 @@ python -m ml.evaluation.caption_corpus --dataset ml\evaluation\datasets\coco_val
 python -m ml.evaluation.run_benchmark --dataset ml\evaluation\datasets\coco_val2017_1k.json `
   --fusion "v2=img:siglip2+cap:gemini:embeddinggemma+bm25:gemini@0.1"
 python -m ml.evaluation.answer_benchmark --models ollama:gemma4:e2b
+python scripts\download_photobench.py
+python -m ml.evaluation.photobench_data --translate   # requêtes FR (Gemini, texte seul)
+python -m ml.evaluation.photobench --lang en fr
 ```
 
 Les contributions suivent [CONTRIBUTING.md](CONTRIBUTING.md) ; toute PR qui
@@ -127,6 +153,7 @@ compose.yaml    stack privée (profils ml, vlm, cloud)
 
 - [Architecture du RAG multimodal](docs/architecture-rag-multimodal.md)
 - [Décisions d'architecture (ADR)](docs/adr/README.md)
+- [Exploitation : dates et lieux, backfill](docs/exploitation.md)
 - [Exploitation : stack, VLM, cloud, TLS](docs/exploitation.md)
 - [Gouvernance des données et modèles IA](docs/gouvernance-donnees-ia.md)
 - [Architecture complète avec exemples](docs/architecture-complete.md)
