@@ -1,0 +1,42 @@
+{
+ "channel": "img:siglip2",
+ "target_recall": 0.95,
+ "calibration_queries": 1200,
+ "test_queries": 1800,
+ "chosen": {
+  "threshold": 0.0779,
+  "margin": 0.04
+ },
+ "test": {
+  "all": {
+   "recall_kept": 0.9306,
+   "mean_results": 8.28,
+   "median_results": 5.0,
+   "empty_rate": 0.0028
+  },
+  "en_caption": {
+   "recall_kept": 0.9559,
+   "mean_results": 7.59,
+   "median_results": 3.0,
+   "empty_rate": 0.0017
+  },
+  "fr_caption": {
+   "recall_kept": 0.943,
+   "mean_results": 9.47,
+   "median_results": 5.0,
+   "empty_rate": 0.0
+  },
+  "fr_short": {
+   "recall_kept": 0.8941,
+   "mean_results": 7.78,
+   "median_results": 6.0,
+   "empty_rate": 0.0065
+  }
+ },
+ "score_scale": {
+  "relevant_p05": 0.0799,
+  "relevant_median": 0.1309,
+  "top1_median": 0.1378,
+  "random_pair_median": -0.0219
+ }
+}

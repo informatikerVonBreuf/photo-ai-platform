@@ -552,6 +552,10 @@ def main() -> int:
         "--rerank", action="append", default=[],
         help="fusion_or_channel:reranker[:source[:top_k]]",
     )
+    parser.add_argument(
+        "--rerank-sample", type=int, default=None,
+        help="rerank only N seeded queries per query set (paired comparison on them)",
+    )
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--output-name", default="results")
     args = parser.parse_args()
@@ -600,8 +604,21 @@ def main() -> int:
         top_k = int(parts[3]) if len(parts) > 3 else 30
         reranker = CrossEncoderReranker(reranker_name, args.threads)
         name = f"{base}+rerank_{reranker_name}_{source}_top{top_k}"
+        target = corpus
+        if args.rerank_sample:
+            rng = np.random.default_rng(2026)
+            keep: list[dict[str, Any]] = []
+            for query_set in corpus.query_sets:
+                pool = [q for q in corpus.queries if q["query_set"] == query_set]
+                picks = rng.choice(len(pool), size=min(args.rerank_sample, len(pool)), replace=False)
+                keep += [pool[i] for i in sorted(picks)]
+            target = Corpus(corpus.name, corpus.image_ids, corpus.files, keep, corpus.documents)
+            sample_base = f"{base}@sample{args.rerank_sample}"
+            rankings_by_system[sample_base] = rankings_by_system[base]
+            systems[sample_base] = {**systems[base], "kind": "sample", "evaluated_on": "sample"}
+            name += f"@sample{args.rerank_sample}"
         rankings_by_system[name], rerank_ms = rerank(
-            rankings_by_system[base], corpus, reranker=reranker, source=source, top_k=top_k
+            rankings_by_system[base], target, reranker=reranker, source=source, top_k=top_k
         )
         base_query = systems[base].get("query_ms") or 0.0
         systems[name] = {
@@ -612,8 +629,18 @@ def main() -> int:
         }
         print(f"rerank {name}: {rerank_ms:.0f} ms/query")
 
+    sampled = None
+    if args.rerank_sample:
+        rng = np.random.default_rng(2026)
+        keep = []
+        for query_set in corpus.query_sets:
+            pool = [q for q in corpus.queries if q["query_set"] == query_set]
+            picks = rng.choice(len(pool), size=min(args.rerank_sample, len(pool)), replace=False)
+            keep += [pool[i] for i in sorted(picks)]
+        sampled = Corpus(corpus.name, corpus.image_ids, corpus.files, keep, corpus.documents)
     for name, rankings in rankings_by_system.items():
-        systems[name]["metrics"] = evaluate(rankings, corpus)
+        on_sample = sampled is not None and "@sample" in name
+        systems[name]["metrics"] = evaluate(rankings, sampled if on_sample else corpus)
 
     query_sets = corpus.query_sets
     output_dir = REPORTS_ROOT / corpus.name

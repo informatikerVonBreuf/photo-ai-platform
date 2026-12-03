@@ -1,0 +1,42 @@
+{
+ "channel": "img:tinyclip",
+ "target_recall": 0.95,
+ "calibration_queries": 1200,
+ "test_queries": 1800,
+ "chosen": {
+  "threshold": 0.2807,
+  "margin": 0.0955
+ },
+ "test": {
+  "all": {
+   "recall_kept": 0.91,
+   "mean_results": 159.93,
+   "median_results": 68.0,
+   "empty_rate": 0.0
+  },
+  "en_caption": {
+   "recall_kept": 0.961,
+   "mean_results": 35.71,
+   "median_results": 26.0,
+   "empty_rate": 0.0
+  },
+  "fr_caption": {
+   "recall_kept": 0.8641,
+   "mean_results": 214.67,
+   "median_results": 167.0,
+   "empty_rate": 0.0
+  },
+  "fr_short": {
+   "recall_kept": 0.9055,
+   "mean_results": 226.16,
+   "median_results": 140.0,
+   "empty_rate": 0.0
+  }
+ },
+ "score_scale": {
+  "relevant_p05": 0.2803,
+  "relevant_median": 0.3712,
+  "top1_median": 0.4074,
+  "random_pair_median": 0.2517
+ }
+}
