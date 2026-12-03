@@ -110,7 +110,7 @@ ni d'autres données, et doit répondre en **JSON contraint par schéma**
 - les fiches sont présentées comme des données, et la question est
   échappée : une consigne cachée dans une légende n'est pas exécutée.
 
-Le modèle par défaut tourne localement via Ollama ; Gemini est un rôle cloud
+Le modèle par défaut (Gemma 4 E2B) tourne localement via Ollama — de préférence l'Ollama natif de l'hôte (`OLLAMA_URL=http://host.docker.internal:11434`), qui dispose de toute la RAM ; Gemini est un rôle cloud
 opt-in comme les autres (`ANSWER_PROVIDER=gemini`), texte uniquement.
 
 ## Ce qui a été mesuré puis écarté
@@ -126,6 +126,20 @@ opt-in comme les autres (`ANSWER_PROVIDER=gemini`), texte uniquement.
 Les chiffres complets, y compris Qwen3-Embedding, Nomic et le reranking
 cross-encoder, sont dans
 [`reports/benchmarks/coco_val2017_1k/`](../reports/benchmarks/coco_val2017_1k/).
+
+## Performances mesurées sur la machine cible
+
+| Étape | Mesure |
+| --- | --- |
+| Recherche texte (3 canaux + fusion), 30 requêtes FR | p50 1,07 s, p95 1,53 s |
+| Encodage texte SigLIP 2 (conteneur, 4 threads) | ~540 ms |
+| Embedding requête EmbeddingGemma | ~90–250 ms |
+| Réponse ancrée Gemma 4 E2B (8 fiches) | p50 30 s ; abstention sans appel au LLM si rien n'est retrouvé |
+| Réponse ancrée Gemini flash-lite (opt-in) | p50 0,7 s |
+
+La quantification dynamique int8 de la tour texte SigLIP 2 divise sa
+latence par deux mais déforme les vecteurs (cosinus 0,77–0,95 avec fp32) :
+rejetée, les seuils et le classement mesurés ne seraient plus valides.
 
 ## Limites connues
 

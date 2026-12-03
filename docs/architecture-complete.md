@@ -1,5 +1,7 @@
 # Architecture complete de Multipix
 
+> Note (décembre 2026) : la recherche et la génération ont évolué en v2 (SigLIP 2, canal légendes, `/api/v1/ask`). Voir [architecture-rag-multimodal.md](architecture-rag-multimodal.md) et les [ADR](adr/README.md) ; ce document reste la référence fonctionnelle de la v1.
+
 Ce document decrit toutes les fonctionnalites de la plateforme, de bout en bout,
 avec un exemple concret pour chacune. Il complete
 `docs/architecture-fonctionnelle.md` (detail du perimetre local) et
