@@ -304,6 +304,28 @@ export async function askAssistant(message, mode = "techniques", history = []) {
   });
 }
 
+/**
+ * Grounded question answering over the photo library (multimodal RAG).
+ * Citations point to retrieved photos only; found=false means abstention.
+ */
+export async function askPhotos(question, { libraryId, maxPhotos } = {}) {
+  const body = { question };
+  if (libraryId) body.library_id = libraryId;
+  if (maxPhotos) body.max_photos = maxPhotos;
+  const response = await request("/api/v1/ask", {
+    method: "POST",
+    body,
+    timeoutMs: 300000,
+  });
+  return {
+    ...response,
+    citations: (response?.citations || []).map((citation) => ({
+      ...citation,
+      url: apiMediaUrl(citation.url),
+    })),
+  };
+}
+
 /** =========================================================
  * RATING / FEEDBACK
  * ========================================================= */

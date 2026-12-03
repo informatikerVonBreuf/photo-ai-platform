@@ -40,3 +40,20 @@ test("assistant sends mode and bounded conversation history", async () => {
     history: [{ role: "user", content: "Contexte" }],
   });
 });
+
+test("askPhotos posts the question and resolves citation media URLs", async () => {
+  const { askPhotos } = await import("../src/api/client.js");
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url, options });
+    return new Response(JSON.stringify({
+      found: true,
+      answer: "Oui [P1].",
+      citations: [{ label: "P1", photo_id: "p1", url: "/media/p1.jpg" }],
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const payload = await askPhotos("As-tu des girafes ?", { libraryId: "lib-1" });
+  const call = calls.at(-1);
+  assert.equal(call.url, "/api/v1/ask");
+  assert.deepEqual(JSON.parse(call.options.body), { question: "As-tu des girafes ?", library_id: "lib-1" });
+  assert.equal(payload.citations[0].url, "/media/p1.jpg");
+});
