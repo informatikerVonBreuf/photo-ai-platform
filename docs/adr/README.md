@@ -8,3 +8,5 @@ pas supprimée : son statut passe à « remplacée par ADR xxxx ».
 | ADR | Titre | Statut |
 | --- | --- | --- |
 | [0001](0001-protocole-evaluation-retrieval.md) | Protocole d'évaluation du retrieval multimodal | accepté |
+| [0002](0002-architecture-retrieval-v2.md) | Architecture de retrieval v2 : SigLIP 2 + canal légendes multilingue | accepté |
+| [0003](0003-generation-ancree-et-modeles-locaux.md) | Génération ancrée et revue des modèles locaux (Ollama) | accepté |

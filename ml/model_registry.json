@@ -322,7 +322,7 @@
       "source": "ollama/library/qwen3:1.7b",
       "revision": "8f68893c685c",
       "license": "apache-2.0",
-      "status": "benchmark_failed_interactive_cpu",
+      "status": "benchmark_rejected_removed",
       "approved_for_production": false,
       "artifacts": [],
       "notes": [
@@ -330,7 +330,8 @@
         "Use structured JSON for query parsing and text-only judgement; retrieval must work when unavailable.",
         "A warm three-query run produced valid JSON but averaged 26.0 s, 88.9% required-concept recall and 95.6% metadata-filter accuracy.",
         "The model invented filters even after strict prompting; do not place it on the interactive path without deterministic validation.",
-        "Do not keep it loaded during Florence CPU enrichment on the 8 GB development machine."
+        "Do not keep it loaded during Florence CPU enrichment on the 8 GB development machine.",
+        "2026-12-03 grounded answers: 78 % invented 'found' on unanswerable questions, 15 % invalid JSON, p50 50 s (ADR 0003). Removed from the host."
       ]
     },
     {
@@ -340,12 +341,13 @@
       "source": "ollama/library/llama3.1:8b",
       "revision": "46e0c10c039e",
       "license": "verify_before_production",
-      "status": "research",
+      "status": "benchmark_rejected_removed",
       "approved_for_production": false,
       "artifacts": [],
       "notes": [
         "Used by historical notebooks with captions and metadata only.",
-        "Not part of the primary retrieval path."
+        "Not part of the primary retrieval path.",
+        "2026-12-03: 183 s per grounded answer on the target CPU (ADR 0003). Removed from the host."
       ]
     },
     {
@@ -419,7 +421,8 @@
       "notes": [
         "Preferred next lightweight VLM challenger after the Qwen2.5-VL 3B baseline.",
         "An official GGUF conversion supports llama.cpp and Q4_K_M.",
-        "Freeze a revision and checksums only when the benchmark slot is scheduled."
+        "Freeze a revision and checksums only when the benchmark slot is scheduled.",
+        "2026-12-03 (Ollama qwen3-vl:2b): ~100 s/image and empty captions on the target CPU (ADR 0003)."
       ]
     },
     {
@@ -504,7 +507,7 @@
       "source": "ollama.com/library/qwen3-embedding:0.6b",
       "revision": "ollama-id:ac6da0dfba84",
       "license": "apache-2.0",
-      "status": "benchmark_rejected",
+      "status": "benchmark_rejected_removed",
       "approved_for_production": false,
       "artifacts": [],
       "notes": [
@@ -518,11 +521,55 @@
       "source": "ollama.com/library/nomic-embed-text:latest",
       "revision": "ollama-id:0a109f422b47",
       "license": "apache-2.0",
-      "status": "benchmark_rejected",
+      "status": "benchmark_rejected_removed",
       "approved_for_production": false,
       "artifacts": [],
       "notes": [
         "2026-12-03: English-centric; French caption-channel nDCG@10 0.551 vs 0.779 for EmbeddingGemma."
+      ]
+    },
+    {
+      "id": "gemma-4-e2b-ollama",
+      "role": "grounded_answer",
+      "runtime": "ollama",
+      "source": "ollama.com/library/gemma4:e2b",
+      "revision": "ollama-id:7fbdbf8f5e45",
+      "license": "gemma-terms-of-use",
+      "status": "approved_answer_benchmark",
+      "approved_for_production": true,
+      "artifacts": [],
+      "evaluation": {
+        "report": "reports/benchmarks/coco_val2017_1k/answers.json",
+        "citation_hit_when_retrieved": 0.85,
+        "abstention_accuracy": 0.8889,
+        "hallucinated_found_rate": 0.1111,
+        "invalid_json_rate": 0.0,
+        "latency_p50_ms": 30416
+      },
+      "notes": [
+        "Text-only use: image captioning through this Ollama build is wrong (abstract patterns), see ADR 0003.",
+        "Loaded size ~6.4 GB with a 4k context."
+      ]
+    },
+    {
+      "id": "gemini-flash-lite-answer",
+      "role": "grounded_answer",
+      "runtime": "cloud_api",
+      "source": "generativelanguage.googleapis.com",
+      "revision": "gemini-3.5-flash-lite",
+      "license": "proprietary_api_terms",
+      "status": "candidate_cloud",
+      "approved_for_production": false,
+      "artifacts": [],
+      "evaluation": {
+        "report": "reports/benchmarks/coco_val2017_1k/answers.json",
+        "citation_hit_when_retrieved": 0.8,
+        "abstention_accuracy": 1.0,
+        "hallucinated_found_rate": 0.0,
+        "latency_p50_ms": 739
+      },
+      "notes": [
+        "Opt-in role (ANSWER_PROVIDER=gemini): only the question and text evidence cards are sent."
       ]
     }
   ]
