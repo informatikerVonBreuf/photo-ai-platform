@@ -62,15 +62,16 @@ Copy-Item .env.example .env                     # puis renseigner les mots de pa
 python scripts\provision_embedding_model.py --model-id siglip2-base-patch16-224 --accept-license
 .\scripts\prepare_backend_wheels.ps1
 .\scripts\prepare_embedding_wheels.ps1
-docker compose --profile ml up -d --build
+docker compose --profile ml --profile ollama up -d --build
 docker compose exec ollama ollama pull embeddinggemma:300m
 docker compose exec ollama ollama pull gemma4:e2b
 ```
 
-Si Ollama est déjà installé sur la machine, son magasin peut être monté en
-lecture seule au lieu de tout retélécharger :
-`OLLAMA_MODELS_HOST_PATH=C:/Users/<vous>/.ollama/models` et
-`OLLAMA_MODELS_MOUNT_MODE=:ro` dans `.env`.
+Si Ollama est déjà installé sur la machine (recommandé sans GPU : les
+modèles disposent de toute la RAM au lieu de la limite de la VM Docker),
+ne pas activer le profil `ollama` et pointer l'API vers lui :
+`OLLAMA_URL=http://host.docker.internal:11434` dans `.env`, puis
+`ollama pull embeddinggemma:300m` et `ollama pull gemma4:e2b` sur l'hôte.
 
 | Service | Adresse |
 | --- | --- |

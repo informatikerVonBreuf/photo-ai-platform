@@ -46,7 +46,9 @@ x-backend-environment: &backend-environment
   PHOTO_AI_CAPTION_SEARCH_ENABLED: ${CAPTION_SEARCH_ENABLED:-false}
   # JSON, e.g. {"lexical": 0.1}; tuned per encoder (docs/adr/0002).
   PHOTO_AI_RRF_WEIGHTS: ${RRF_WEIGHTS:-}
-  PHOTO_AI_OLLAMA_URL: http://ollama:11434
+  # Container (profile "ollama") or the host's native Ollama, e.g.
+  # OLLAMA_URL=http://host.docker.internal:11434 to use all the host RAM.
+  PHOTO_AI_OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
   PHOTO_AI_CAPTION_EMBEDDING_MODEL: ${CAPTION_EMBEDDING_MODEL:-embeddinggemma:300m}
   PHOTO_AI_CAPTION_COLLECTION: ${CAPTION_COLLECTION:-photos_caption_v1}
   PHOTO_AI_CAPTION_SCORE_THRESHOLD: ${CAPTION_SCORE_THRESHOLD:-}
@@ -136,6 +138,7 @@ services:
         condition: service_healthy
       ollama:
         condition: service_healthy
+        required: false
     restart: unless-stopped
     networks:
       - app_private
@@ -146,7 +149,7 @@ services:
   ollama:
     image: ollama/ollama:${OLLAMA_IMAGE_TAG:-0.40.19}
     profiles:
-      - ml
+      - ollama
     environment:
       OLLAMA_KEEP_ALIVE: 30m
       OLLAMA_NUM_PARALLEL: "1"

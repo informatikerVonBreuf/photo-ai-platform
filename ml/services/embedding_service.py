@@ -233,11 +233,17 @@ class TransformersSiglipRuntime(TransformersClipRuntime):
                     f"implicit downloads are disabled: {MODEL_PATH}"
                 )
             import torch
-            from transformers import AutoModel, AutoTokenizer, SiglipImageProcessor
+            import transformers
+            from transformers import AutoModel, SiglipImageProcessor
 
             device = "cuda" if torch.cuda.is_available() else "cpu"
             path = str(MODEL_PATH.resolve())
-            self._tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True)
+            # AutoTokenizer cannot resolve the siglip2 config in some
+            # transformers releases; the checkpoint ships a Gemma tokenizer.
+            tokenizer_class = getattr(
+                transformers, "GemmaTokenizerFast", None
+            ) or transformers.GemmaTokenizer
+            self._tokenizer = tokenizer_class.from_pretrained(path, local_files_only=True)
             self._image_processor = SiglipImageProcessor.from_pretrained(
                 path, local_files_only=True
             )

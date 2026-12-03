@@ -25,6 +25,8 @@ CLOUD_PROVIDER_HOSTS = {
 LOCAL_SERVICE_HOSTS = {
     "embedding",
     "ollama",
+    # Docker Desktop alias of the host machine (e.g. a native Ollama server).
+    "host.docker.internal",
     "localhost",
     "postgres",
     "qdrant",
