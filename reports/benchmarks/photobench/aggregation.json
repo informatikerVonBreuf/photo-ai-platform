@@ -1,0 +1,33 @@
+{
+ "model": "gemma4:e2b",
+ "questions": 33,
+ "summary": {
+  "router": {
+   "accuracy": 1.0,
+   "by_intent": {
+    "count": 1.0,
+    "first": 1.0,
+    "last": 1.0
+   },
+   "latency_p50_ms": 0.31
+  },
+  "rag_topk": {
+   "accuracy": 0.03,
+   "by_intent": {
+    "count": 0.0,
+    "first": 0.0,
+    "last": 0.111
+   },
+   "latency_p50_ms": 7516.0
+  },
+  "filter_topk": {
+   "accuracy": 0.242,
+   "by_intent": {
+    "count": 0.0,
+    "first": 0.556,
+    "last": 0.333
+   },
+   "latency_p50_ms": 12219.0
+  }
+ }
+}

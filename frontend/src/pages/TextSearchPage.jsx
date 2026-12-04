@@ -14,6 +14,7 @@ import FieldError from "../ui/FieldError";
 import Dropdown from "../components/Dropdown";
 import { assignPhotosToShooting, createLibrary, createShooting, deletePhoto, listLibraries, listShootings, searchImages } from "../api/client";
 import "../styles/dropdown.css";
+import QueryChips from "../components/QueryChips";
 
 export default function TextSearchPage() {
   const [libraries, setLibraries] = useState([]);
@@ -300,6 +301,7 @@ export default function TextSearchPage() {
               <div className="cardSub">
                 {resultSummary}
               </div>
+              <QueryChips understanding={searchMeta?.query_understanding} />
             </div>
             <button className="btn" disabled={!results.length} onClick={handleDownloadResults}>
               Télécharger

@@ -55,6 +55,32 @@ ALTER TABLE photos ADD COLUMN IF NOT EXISTS ai_caption TEXT NOT NULL DEFAULT '';
 ALTER TABLE photos ADD COLUMN IF NOT EXISTS ai_tags TEXT[] NOT NULL DEFAULT '{}';
 ALTER TABLE photos ADD COLUMN IF NOT EXISTS enrichment JSONB NOT NULL DEFAULT '{}'::jsonb;
 
+-- Capture metadata read from EXIF at ingest (local wall-clock time, GPS) and
+-- the offline place hierarchy of the GPS fix (backend/app/geo.py). Queries
+-- such as "Noël 2023 à Lyon" filter on these columns (ADR 0004).
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS taken_at TIMESTAMP;
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS utc_offset_minutes INTEGER;
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS camera TEXT NOT NULL DEFAULT '';
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS country_code TEXT;
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS place_label TEXT NOT NULL DEFAULT '';
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS place_keys TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS nearby_place_keys TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS metadata_indexed_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS photos_taken_at_idx ON photos (taken_at);
+CREATE INDEX IF NOT EXISTS photos_place_keys_idx ON photos USING GIN (place_keys);
+
+-- Names of the places present in the library (all languages GeoNames and
+-- CLDR know), used to recognise "Nankin" or "Chine" in a query.
+CREATE TABLE IF NOT EXISTS places (
+    key TEXT PRIMARY KEY,
+    level TEXT NOT NULL,
+    name TEXT NOT NULL,
+    aliases TEXT[] NOT NULL DEFAULT '{}',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE OR REPLACE FUNCTION update_photo_search_document()
 RETURNS TRIGGER
 LANGUAGE plpgsql

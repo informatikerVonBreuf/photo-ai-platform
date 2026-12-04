@@ -224,12 +224,16 @@ class LocalRetrievalClient:
         library_id: str | None = None,
         shooting_id: str | None = None,
         score_threshold: float | None = None,
+        photo_ids: Sequence[str] | None = None,
     ) -> list[dict[str, Any]]:
-        must = []
+        must: list[dict[str, Any]] = []
         if library_id:
             must.append({"key": "library_id", "match": {"value": library_id}})
         if shooting_id:
             must.append({"key": "shooting_id", "match": {"value": shooting_id}})
+        if photo_ids is not None:
+            # Rank only these photos (e.g. those matching a date/place filter).
+            must.append({"has_id": list(photo_ids)})
 
         body: dict[str, Any] = {
             "query": vector,

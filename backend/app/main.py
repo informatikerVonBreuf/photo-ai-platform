@@ -13,6 +13,7 @@ from .assistant import LocalAssistantClient
 from .cloud_vlm import GeminiVlmJudgeClient
 from .config import Settings, get_settings
 from .database import Database
+from .query_understanding import QueryUnderstanding
 from .queue import JobQueue
 from .retrieval import LocalRetrievalClient, OllamaTextEmbedder
 from .vlm import LocalVlmJudgeClient
@@ -49,6 +50,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         job_queue: JobQueue | None = None
         enrichment_queue: JobQueue | None = None
         app.state.database = None
+        app.state.query_understanding = None
         app.state.job_queue = None
         app.state.enrichment_queue = None
         app.state.retrieval = None
@@ -72,6 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 database = Database(active_settings.postgres_dsn)
                 await asyncio.to_thread(database.open)
                 app.state.database = database
+                app.state.query_understanding = QueryUnderstanding(database)
 
             if active_settings.queue_enabled:
                 job_queue = JobQueue(

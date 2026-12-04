@@ -326,6 +326,57 @@ export async function askPhotos(question, { libraryId, maxPhotos } = {}) {
   };
 }
 
+const EVENT_SEPARATOR = "\n\n";
+
+function withMediaUrls(items) {
+  return (items || []).map((item) => ({ ...item, url: apiMediaUrl(item.url) }));
+}
+
+/**
+ * Two-speed ask (Server-Sent Events): `onRetrieval` receives the evidence
+ * photos as soon as they are found (~1 s), the promise resolves with the
+ * written answer (~30 s with a local model on CPU).
+ */
+export async function askPhotosStream(question, { libraryId, maxPhotos, onRetrieval } = {}) {
+  const body = { question };
+  if (libraryId) body.library_id = libraryId;
+  if (maxPhotos) body.max_photos = maxPhotos;
+  const response = await fetch(`${API_BASE}/api/v1/ask/stream`, {
+    method: "POST",
+    headers: { ...authHeaders(), "Content-Type": "application/json", Accept: "text/event-stream" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok || !response.body) {
+    throw new Error(`Assistant indisponible (HTTP ${response.status})`);
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let answer = null;
+  for (;;) {
+    const { value, done } = await reader.read();
+    buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+    let boundary = buffer.indexOf(EVENT_SEPARATOR);
+    while (boundary !== -1) {
+      const block = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary + 2);
+      const event = /^event: (.*)$/m.exec(block)?.[1];
+      const data = JSON.parse(/^data: (.*)$/m.exec(block)?.[1] || "{}");
+      if (event === "retrieval") {
+        onRetrieval?.({ ...data, photos: withMediaUrls(data.photos) });
+      } else if (event === "answer") {
+        answer = { ...data, citations: withMediaUrls(data.citations) };
+      } else if (event === "error") {
+        throw new Error(typeof data.detail === "string" ? data.detail : "Assistant indisponible");
+      }
+      boundary = buffer.indexOf(EVENT_SEPARATOR);
+    }
+    if (done) break;
+  }
+  if (!answer) throw new Error("Réponse incomplète de l'assistant");
+  return answer;
+}
+
 /** =========================================================
  * RATING / FEEDBACK
  * ========================================================= */

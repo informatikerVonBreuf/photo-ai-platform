@@ -1,6 +1,6 @@
 import { useState } from "react";
 import RatingStars from "../ui/RatingStars";
-import { askAssistant, askPhotos } from "../api/client";
+import { askAssistant, askPhotosStream } from "../api/client";
 
 const MODES = [
   ["photos", "Mes photos"],
@@ -26,12 +26,28 @@ export default function AssistantPage() {
     setDraft(""); setLoading(true); setError("");
     try {
       if (mode === "photos") {
-        const payload = await askPhotos(message);
-        setMessages((items) => [...items, {
+        // Photos first (~1 s), written answer when the local model is done.
+        const pendingIndex = { value: null };
+        const payload = await askPhotosStream(message, {
+          onRetrieval: (retrieval) => setMessages((items) => {
+            pendingIndex.value = items.length;
+            return [...items, {
+              role: "assistant",
+              pending: true,
+              content: retrieval.photos.length
+                ? `${retrieval.photos.length} photo(s) retrouvée(s), rédaction de la réponse…`
+                : "Aucune photo retrouvée, vérification…",
+              citations: retrieval.photos,
+            }];
+          }),
+        });
+        setMessages((items) => [...items.filter((_, i) => i !== pendingIndex.value), {
           role: "assistant",
           content: payload.answer,
           citations: payload.found ? payload.citations : [],
-          meta: `${payload.model} · ${Math.round((payload.latency_ms + (payload.retrieval?.latency_ms || 0)) / 100) / 10} s`,
+          meta: payload.aggregation
+            ? `calculé sur ${payload.aggregation.photos_counted} photo(s), sans LLM · ${Math.round(payload.latency_ms)} ms`
+            : `${payload.model} · ${Math.round((payload.latency_ms + (payload.retrieval?.latency_ms || 0)) / 100) / 10} s`,
         }]);
       } else {
         const payload = await askAssistant(message, mode, history);
@@ -59,7 +75,7 @@ export default function AssistantPage() {
           </div>}
           {item.meta && <div className="muted citationMeta">{item.meta}</div>}
         </div>)}
-        {loading && <div className="chatBubble ai">Réflexion en cours…</div>}
+        {loading && !messages.at(-1)?.pending && <div className="chatBubble ai">Recherche en cours…</div>}
         {error && <div className="errorText" role="alert">{error}</div>}
         <form className="chatInputRow" onSubmit={send}>
           <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Posez une question…" maxLength={4000} />

@@ -214,3 +214,28 @@ def test_weighted_rrf_downweights_and_drops_channels() -> None:
     assert equal[0]["id"] == "b"
     assert [item["id"] for item in weighted] == ["b", "c", "a"]
     assert "image_reference_1" not in weighted[1]["channels"]
+
+
+def test_ask_stream_sends_photos_before_the_answer(tmp_path: Path) -> None:
+    settings = Settings(
+        environment="test",
+        storage_dir=tmp_path,
+        model_registry_path=ROOT / "ml" / "model_registry.json",
+        caption_search_enabled=True,
+        caption_score_threshold=0.5,
+    )
+    app = create_app(settings)
+    with TestClient(app) as client:
+        app.state.database = FakeDatabase(GIRAFFE)
+        app.state.caption_index = FakeIndex()
+        app.state.caption_embedder = FakeEmbedder()
+        app.state.answer_client = StubAnswer()
+        response = client.post("/api/v1/ask/stream", json={"question": "As-tu des girafes ?"})
+    assert response.headers["content-type"].startswith("text/event-stream")
+    events = [block for block in response.text.split("\n\n") if block.strip()]
+    names = [block.splitlines()[0].removeprefix("event: ") for block in events]
+    assert names == ["retrieval", "answer"]
+    retrieval = json.loads(events[0].splitlines()[1].removeprefix("data: "))
+    answer = json.loads(events[1].splitlines()[1].removeprefix("data: "))
+    assert retrieval["photos"][0]["photo_id"] == "giraffe"
+    assert answer["found"] is True and answer["citations"][0]["photo_id"] == "giraffe"

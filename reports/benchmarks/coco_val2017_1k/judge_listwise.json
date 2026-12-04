@@ -1,0 +1,2480 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "top": 16,
+ "fusion": "img:siglip2+cap:gemini:embeddinggemma+bm25:gemini@0.1",
+ "summary": {
+  "fusion": {
+   "answerable_with_target_in_top": 59,
+   "hit@1": 0.61,
+   "target_kept": 1.0,
+   "false_keep_on_unanswerable": 1.0,
+   "mean_kept": 16.0,
+   "latency_p50_ms": 0,
+   "errors": 0
+  },
+  "pointwise_b1": {
+   "answerable_with_target_in_top": 59,
+   "hit@1": 0.593,
+   "target_kept": 0.915,
+   "false_keep_on_unanswerable": 0.0,
+   "mean_kept": 5.73,
+   "latency_p50_ms": 3072,
+   "errors": 0
+  },
+  "pointwise_b16": {
+   "answerable_with_target_in_top": 59,
+   "hit@1": 0.593,
+   "target_kept": 0.797,
+   "false_keep_on_unanswerable": 0.0,
+   "mean_kept": 4.63,
+   "latency_p50_ms": 3897,
+   "errors": 0
+  },
+  "listwise": {
+   "answerable_with_target_in_top": 59,
+   "hit@1": 0.475,
+   "target_kept": 0.712,
+   "false_keep_on_unanswerable": 0.0,
+   "mean_kept": 3.49,
+   "latency_p50_ms": 2288,
+   "errors": 0
+  }
+ },
+ "rows": [
+  {
+   "id": "fr_short:79565",
+   "text": "deux girafes même direction",
+   "target": "79565",
+   "target_rank": 3,
+   "pointwise_b1": {
+    "kept": [
+     "345261",
+     "349302",
+     "79565",
+     "165336",
+     "394611",
+     "296969"
+    ],
+    "error": null,
+    "ms": 3306
+   },
+   "pointwise_b16": {
+    "kept": [
+     "345261",
+     "349302",
+     "79565",
+     "165336",
+     "566042",
+     "272364"
+    ],
+    "error": null,
+    "ms": 3893
+   },
+   "listwise": {
+    "kept": [
+     "349302",
+     "79565",
+     "165336"
+    ],
+    "error": null,
+    "ms": 2640
+   }
+  },
+  {
+   "id": "fr_short:195842",
+   "text": "personne avec télécommande salon",
+   "target": "195842",
+   "target_rank": 2,
+   "pointwise_b1": {
+    "kept": [
+     "489764",
+     "195842",
+     "36936",
+     "455937",
+     "144984",
+     "533145",
+     "468501",
+     "13729",
+     "556000"
+    ],
+    "error": null,
+    "ms": 4028
+   },
+   "pointwise_b16": {
+    "kept": [
+     "489764",
+     "195842",
+     "36936",
+     "455937",
+     "440475",
+     "13729",
+     "556000",
+     "405970",
+     "559543"
+    ],
+    "error": null,
+    "ms": 3825
+   },
+   "listwise": {
+    "kept": [
+     "36936",
+     "489764",
+     "144984",
+     "559543",
+     "468501",
+     "13729",
+     "494913"
+    ],
+    "error": null,
+    "ms": 2220
+   }
+  },
+  {
+   "id": "fr_short:308328",
+   "text": "hommes chargeant bagages avion",
+   "target": "308328",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "308328"
+    ],
+    "error": null,
+    "ms": 3102
+   },
+   "pointwise_b16": {
+    "kept": [
+     "308328"
+    ],
+    "error": null,
+    "ms": 4237
+   },
+   "listwise": {
+    "kept": [
+     "308328"
+    ],
+    "error": null,
+    "ms": 2419
+   }
+  },
+  {
+   "id": "fr_short:565877",
+   "text": "aucune image disponible",
+   "target": "565877",
+   "target_rank": null,
+   "pointwise_b1": {
+    "kept": [],
+    "error": null,
+    "ms": 3507
+   },
+   "pointwise_b16": {
+    "kept": [],
+    "error": null,
+    "ms": 3769
+   },
+   "listwise": {
+    "kept": [],
+    "error": null,
+    "ms": 2190
+   }
+  },
+  {
+   "id": "fr_short:311392",
+   "text": "fermier inspectant bétail",
+   "target": "311392",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "311392",
+     "87470",
+     "129756"
+    ],
+    "error": null,
+    "ms": 4853
+   },
+   "pointwise_b16": {
+    "kept": [
+     "311392"
+    ],
+    "error": null,
+    "ms": 4136
+   },
+   "listwise": {
+    "kept": [
+     "311392"
+    ],
+    "error": null,
+    "ms": 2126
+   }
+  },
+  {
+   "id": "fr_short:397681",
+   "text": "carottes cuisinées différentes manières",
+   "target": "397681",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "397681",
+     "227765"
+    ],
+    "error": null,
+    "ms": 3134
+   },
+   "pointwise_b16": {
+    "kept": [
+     "397681",
+     "157390",
+     "177714",
+     "567898",
+     "460494",
+     "434297",
+     "243626",
+     "227765",
+     "105014"
+    ],
+    "error": null,
+    "ms": 3971
+   },
+   "listwise": {
+    "kept": [
+     "157390",
+     "227765",
+     "177714",
+     "434297",
+     "243626",
+     "567898"
+    ],
+    "error": null,
+    "ms": 2583
+   }
+  },
+  {
+   "id": "fr_short:513524",
+   "text": "surfeur vague agitée",
+   "target": "513524",
+   "target_rank": 6,
+   "pointwise_b1": {
+    "kept": [
+     "32570",
+     "437331",
+     "505451",
+     "341196",
+     "177357",
+     "513524",
+     "364126",
+     "252701",
+     "515350",
+     "417911",
+     "148739",
+     "535858",
+     "21879",
+     "356505",
+     "45090"
+    ],
+    "error": null,
+    "ms": 3232
+   },
+   "pointwise_b16": {
+    "kept": [
+     "32570",
+     "437331",
+     "505451",
+     "341196",
+     "177357",
+     "513524",
+     "364126",
+     "252701",
+     "515350",
+     "417911",
+     "148739",
+     "21879",
+     "356505",
+     "45090"
+    ],
+    "error": null,
+    "ms": 3516
+   },
+   "listwise": {
+    "kept": [
+     "437331",
+     "177357",
+     "32570",
+     "364126",
+     "417911",
+     "356505",
+     "341196",
+     "515350"
+    ],
+    "error": null,
+    "ms": 2232
+   }
+  },
+  {
+   "id": "fr_short:566042",
+   "text": "girafes passant leur tête",
+   "target": "566042",
+   "target_rank": 3,
+   "pointwise_b1": {
+    "kept": [
+     "286849",
+     "566042"
+    ],
+    "error": null,
+    "ms": 2743
+   },
+   "pointwise_b16": {
+    "kept": [
+     "286849"
+    ],
+    "error": null,
+    "ms": 3642
+   },
+   "listwise": {
+    "kept": [
+     "286849"
+    ],
+    "error": null,
+    "ms": 2214
+   }
+  },
+  {
+   "id": "fr_short:64523",
+   "text": "club tennis feminin",
+   "target": "64523",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "64523",
+     "65736",
+     "403122",
+     "463174",
+     "32081",
+     "161861",
+     "127270",
+     "229849",
+     "410650",
+     "179487"
+    ],
+    "error": null,
+    "ms": 3455
+   },
+   "pointwise_b16": {
+    "kept": [
+     "64523",
+     "39480",
+     "65736",
+     "403122",
+     "463174",
+     "32081",
+     "161861",
+     "127270",
+     "229849",
+     "410650",
+     "179487"
+    ],
+    "error": null,
+    "ms": 3660
+   },
+   "listwise": {
+    "kept": [
+     "64523"
+    ],
+    "error": null,
+    "ms": 2012
+   }
+  },
+  {
+   "id": "fr_short:525247",
+   "text": "chat ordinateur bureau",
+   "target": "525247",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "525247",
+     "78420",
+     "112798",
+     "403817",
+     "119233",
+     "278463",
+     "519764",
+     "80949",
+     "472678"
+    ],
+    "error": null,
+    "ms": 3528
+   },
+   "pointwise_b16": {
+    "kept": [
+     "525247",
+     "78420",
+     "112798",
+     "403817",
+     "119233",
+     "278463",
+     "80949"
+    ],
+    "error": null,
+    "ms": 3657
+   },
+   "listwise": {
+    "kept": [
+     "525247",
+     "78420",
+     "112798",
+     "119233",
+     "278463",
+     "80949",
+     "325838",
+     "435003",
+     "507575"
+    ],
+    "error": null,
+    "ms": 2151
+   }
+  },
+  {
+   "id": "fr_short:137106",
+   "text": "main chemise rose blanche",
+   "target": "137106",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "137106",
+     "166768",
+     "425226",
+     "319534"
+    ],
+    "error": null,
+    "ms": 2563
+   },
+   "pointwise_b16": {
+    "kept": [],
+    "error": null,
+    "ms": 3768
+   },
+   "listwise": {
+    "kept": [],
+    "error": null,
+    "ms": 2163
+   }
+  },
+  {
+   "id": "fr_short:530975",
+   "text": "hot-dog avec fourchette",
+   "target": "530975",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "530975"
+    ],
+    "error": null,
+    "ms": 3392
+   },
+   "pointwise_b16": {
+    "kept": [
+     "530975"
+    ],
+    "error": null,
+    "ms": 4720
+   },
+   "listwise": {
+    "kept": [
+     "530975"
+    ],
+    "error": null,
+    "ms": 2197
+   }
+  },
+  {
+   "id": "fr_short:370677",
+   "text": "femmes pâtisseries",
+   "target": "370677",
+   "target_rank": 4,
+   "pointwise_b1": {
+    "kept": [
+     "300276",
+     "568195",
+     "449312",
+     "370677",
+     "450399",
+     "63965",
+     "265777",
+     "435081"
+    ],
+    "error": null,
+    "ms": 3497
+   },
+   "pointwise_b16": {
+    "kept": [
+     "300276",
+     "568195",
+     "63965",
+     "276434",
+     "313034",
+     "481386"
+    ],
+    "error": null,
+    "ms": 3965
+   },
+   "listwise": {
+    "kept": [
+     "300276",
+     "370677",
+     "450399"
+    ],
+    "error": null,
+    "ms": 2494
+   }
+  },
+  {
+   "id": "fr_short:384527",
+   "text": "pièce encombrée vélo chaises",
+   "target": "384527",
+   "target_rank": 3,
+   "pointwise_b1": {
+    "kept": [
+     "384527",
+     "36844"
+    ],
+    "error": null,
+    "ms": 3344
+   },
+   "pointwise_b16": {
+    "kept": [
+     "384527",
+     "36844"
+    ],
+    "error": null,
+    "ms": 5460
+   },
+   "listwise": {
+    "kept": [
+     "36844",
+     "384527"
+    ],
+    "error": null,
+    "ms": 2177
+   }
+  },
+  {
+   "id": "fr_short:339442",
+   "text": "sandwich raisins pomme",
+   "target": "339442",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [],
+    "error": null,
+    "ms": 5099
+   },
+   "pointwise_b16": {
+    "kept": [
+     "157418"
+    ],
+    "error": null,
+    "ms": 4050
+   },
+   "listwise": {
+    "kept": [],
+    "error": null,
+    "ms": 3055
+   }
+  },
+  {
+   "id": "fr_short:258883",
+   "text": "pizzas gril extérieur",
+   "target": "258883",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "258883"
+    ],
+    "error": null,
+    "ms": 3416
+   },
+   "pointwise_b16": {
+    "kept": [
+     "258883"
+    ],
+    "error": null,
+    "ms": 5082
+   },
+   "listwise": {
+    "kept": [
+     "258883"
+    ],
+    "error": null,
+    "ms": 1891
+   }
+  },
+  {
+   "id": "fr_short:475064",
+   "text": "devant restaurant nourriture",
+   "target": "475064",
+   "target_rank": 7,
+   "pointwise_b1": {
+    "kept": [
+     "129062",
+     "530975",
+     "475064",
+     "277051",
+     "153011",
+     "163640",
+     "491008",
+     "336053"
+    ],
+    "error": null,
+    "ms": 3345
+   },
+   "pointwise_b16": {
+    "kept": [
+     "275198",
+     "350148",
+     "530975",
+     "92053",
+     "475064",
+     "520871",
+     "277051",
+     "116208",
+     "559513",
+     "163640",
+     "491008",
+     "336053",
+     "533958"
+    ],
+    "error": null,
+    "ms": 4152
+   },
+   "listwise": {
+    "kept": [
+     "475064",
+     "129062",
+     "404534"
+    ],
+    "error": null,
+    "ms": 2011
+   }
+  },
+  {
+   "id": "fr_short:350833",
+   "text": "salle de bain lavabo baignoire",
+   "target": "350833",
+   "target_rank": 3,
+   "pointwise_b1": {
+    "kept": [
+     "289992",
+     "90108",
+     "350833",
+     "287714",
+     "6213",
+     "383443",
+     "92124",
+     "547816"
+    ],
+    "error": null,
+    "ms": 2358
+   },
+   "pointwise_b16": {
+    "kept": [
+     "289992",
+     "90108",
+     "350833",
+     "287714",
+     "6213",
+     "383443",
+     "547816",
+     "446574"
+    ],
+    "error": null,
+    "ms": 3311
+   },
+   "listwise": {
+    "kept": [
+     "289992",
+     "90108",
+     "383443",
+     "287714",
+     "6213",
+     "111951"
+    ],
+    "error": null,
+    "ms": 2177
+   }
+  },
+  {
+   "id": "fr_short:335427",
+   "text": "soupe au brocoli bol",
+   "target": "335427",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "335427",
+     "8277"
+    ],
+    "error": null,
+    "ms": 2982
+   },
+   "pointwise_b16": {
+    "kept": [
+     "335427",
+     "8277"
+    ],
+    "error": null,
+    "ms": 4735
+   },
+   "listwise": {
+    "kept": [
+     "335427",
+     "8277"
+    ],
+    "error": null,
+    "ms": 2171
+   }
+  },
+  {
+   "id": "fr_short:502910",
+   "text": "panneau de déviation",
+   "target": "502910",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "502910",
+     "463647"
+    ],
+    "error": null,
+    "ms": 3227
+   },
+   "pointwise_b16": {
+    "kept": [
+     "502910",
+     "463647"
+    ],
+    "error": null,
+    "ms": 4026
+   },
+   "listwise": {
+    "kept": [
+     "502910",
+     "463647"
+    ],
+    "error": null,
+    "ms": 2854
+   }
+  },
+  {
+   "id": "fr_short:449198",
+   "text": "route zone industrielle nuit",
+   "target": "449198",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [],
+    "error": null,
+    "ms": 2826
+   },
+   "pointwise_b16": {
+    "kept": [],
+    "error": null,
+    "ms": 3762
+   },
+   "listwise": {
+    "kept": [],
+    "error": null,
+    "ms": 4542
+   }
+  },
+  {
+   "id": "fr_short:470952",
+   "text": "homme veste violette skis",
+   "target": "470952",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "470952"
+    ],
+    "error": null,
+    "ms": 2907
+   },
+   "pointwise_b16": {
+    "kept": [
+     "470952"
+    ],
+    "error": null,
+    "ms": 3098
+   },
+   "listwise": {
+    "kept": [
+     "470952"
+    ],
+    "error": null,
+    "ms": 2222
+   }
+  },
+  {
+   "id": "fr_short:464786",
+   "text": "hot-dog dans emballage",
+   "target": "464786",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "464786",
+     "148662",
+     "513567"
+    ],
+    "error": null,
+    "ms": 2911
+   },
+   "pointwise_b16": {
+    "kept": [
+     "464786",
+     "148662",
+     "530975",
+     "210230",
+     "513567",
+     "534041"
+    ],
+    "error": null,
+    "ms": 3384
+   },
+   "listwise": {
+    "kept": [
+     "464786",
+     "148662",
+     "513567",
+     "210230"
+    ],
+    "error": null,
+    "ms": 2304
+   }
+  },
+  {
+   "id": "fr_short:300039",
+   "text": "femme photo bière table",
+   "target": "300039",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "416104"
+    ],
+    "error": null,
+    "ms": 2916
+   },
+   "pointwise_b16": {
+    "kept": [
+     "24243",
+     "416104"
+    ],
+    "error": null,
+    "ms": 3983
+   },
+   "listwise": {
+    "kept": [
+     "24243",
+     "300039"
+    ],
+    "error": null,
+    "ms": 2425
+   }
+  },
+  {
+   "id": "fr_short:458255",
+   "text": "fille lisant livre avec chat",
+   "target": "458255",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "458255"
+    ],
+    "error": null,
+    "ms": 2352
+   },
+   "pointwise_b16": {
+    "kept": [
+     "458255"
+    ],
+    "error": null,
+    "ms": 3380
+   },
+   "listwise": {
+    "kept": [
+     "458255",
+     "578545"
+    ],
+    "error": null,
+    "ms": 2131
+   }
+  },
+  {
+   "id": "fr_short:468245",
+   "text": "lit désordonné pièce blanche",
+   "target": "468245",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "468245",
+     "39956",
+     "254368",
+     "263644",
+     "370478"
+    ],
+    "error": null,
+    "ms": 4522
+   },
+   "pointwise_b16": {
+    "kept": [
+     "468245",
+     "39956"
+    ],
+    "error": null,
+    "ms": 3613
+   },
+   "listwise": {
+    "kept": [
+     "39956",
+     "468245"
+    ],
+    "error": null,
+    "ms": 3612
+   }
+  },
+  {
+   "id": "fr_short:361506",
+   "text": "homme skate figure",
+   "target": "361506",
+   "target_rank": 12,
+   "pointwise_b1": {
+    "kept": [
+     "245320",
+     "161799",
+     "253819",
+     "261982",
+     "71877",
+     "149375",
+     "365521",
+     "538458",
+     "161978",
+     "393115",
+     "448365",
+     "361506",
+     "258388",
+     "111207",
+     "119911",
+     "308165"
+    ],
+    "error": null,
+    "ms": 3178
+   },
+   "pointwise_b16": {
+    "kept": [
+     "245320",
+     "161799",
+     "253819",
+     "261982",
+     "71877",
+     "149375",
+     "365521",
+     "538458",
+     "161978",
+     "393115",
+     "448365",
+     "361506",
+     "258388",
+     "111207",
+     "119911",
+     "308165"
+    ],
+    "error": null,
+    "ms": 3683
+   },
+   "listwise": {
+    "kept": [
+     "245320",
+     "161799",
+     "253819",
+     "71877",
+     "149375",
+     "365521",
+     "538458",
+     "448365",
+     "258388",
+     "308165"
+    ],
+    "error": null,
+    "ms": 2259
+   }
+  },
+  {
+   "id": "fr_short:276284",
+   "text": "moto parking ciel",
+   "target": "276284",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "276284",
+     "165681",
+     "44590",
+     "135410",
+     "102411",
+     "357737"
+    ],
+    "error": null,
+    "ms": 2575
+   },
+   "pointwise_b16": {
+    "kept": [
+     "276284",
+     "165681",
+     "454978",
+     "579902"
+    ],
+    "error": null,
+    "ms": 3583
+   },
+   "listwise": {
+    "kept": [
+     "276284"
+    ],
+    "error": null,
+    "ms": 2130
+   }
+  },
+  {
+   "id": "fr_short:148739",
+   "text": "surfeur vague combinaison",
+   "target": "148739",
+   "target_rank": 2,
+   "pointwise_b1": {
+    "kept": [
+     "513524",
+     "148739",
+     "437331",
+     "341196",
+     "252701",
+     "177357",
+     "417911",
+     "32570",
+     "505451",
+     "380711",
+     "45090",
+     "170613"
+    ],
+    "error": null,
+    "ms": 2308
+   },
+   "pointwise_b16": {
+    "kept": [
+     "513524",
+     "148739",
+     "341196",
+     "252701",
+     "177357",
+     "417911",
+     "32570",
+     "45090"
+    ],
+    "error": null,
+    "ms": 3596
+   },
+   "listwise": {
+    "kept": [
+     "513524",
+     "148739",
+     "437331",
+     "341196",
+     "252701",
+     "177357",
+     "417911",
+     "32570",
+     "45090"
+    ],
+    "error": null,
+    "ms": 2545
+   }
+  },
+  {
+   "id": "fr_short:1532",
+   "text": "panneaux de signalisation pont",
+   "target": "1532",
+   "target_rank": 4,
+   "pointwise_b1": {
+    "kept": [
+     "11615",
+     "449198",
+     "1532",
+     "277005"
+    ],
+    "error": null,
+    "ms": 2382
+   },
+   "pointwise_b16": {
+    "kept": [
+     "11615",
+     "277005"
+    ],
+    "error": null,
+    "ms": 5004
+   },
+   "listwise": {
+    "kept": [
+     "11615",
+     "277005",
+     "449198"
+    ],
+    "error": null,
+    "ms": 2321
+   }
+  },
+  {
+   "id": "fr_short:377723",
+   "text": "groupe personnes bus",
+   "target": "377723",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "377723",
+     "319534",
+     "259571",
+     "114884",
+     "211674",
+     "280710",
+     "176037"
+    ],
+    "error": null,
+    "ms": 2835
+   },
+   "pointwise_b16": {
+    "kept": [
+     "377723",
+     "114884",
+     "211674"
+    ],
+    "error": null,
+    "ms": 3789
+   },
+   "listwise": {
+    "kept": [
+     "211674",
+     "377723"
+    ],
+    "error": null,
+    "ms": 3005
+   }
+  },
+  {
+   "id": "fr_short:45090",
+   "text": "surfeurs vagues ocean",
+   "target": "45090",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "45090",
+     "341196",
+     "505451",
+     "252701",
+     "332351",
+     "295316",
+     "364126",
+     "32570",
+     "148739",
+     "170613",
+     "21879",
+     "214703",
+     "515350",
+     "64898",
+     "437331",
+     "417911"
+    ],
+    "error": null,
+    "ms": 2764
+   },
+   "pointwise_b16": {
+    "kept": [
+     "45090",
+     "341196",
+     "505451",
+     "252701",
+     "332351",
+     "295316",
+     "364126",
+     "32570",
+     "148739",
+     "21879",
+     "515350",
+     "437331",
+     "417911"
+    ],
+    "error": null,
+    "ms": 3268
+   },
+   "listwise": {
+    "kept": [
+     "341196",
+     "45090",
+     "295316",
+     "364126",
+     "32570",
+     "148739",
+     "515350",
+     "437331",
+     "505451",
+     "21879",
+     "252701",
+     "417911"
+    ],
+    "error": null,
+    "ms": 2370
+   }
+  },
+  {
+   "id": "fr_short:71877",
+   "text": "homme skateboard barriere",
+   "target": "71877",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "71877",
+     "245320",
+     "377635",
+     "111207",
+     "258388",
+     "161799"
+    ],
+    "error": null,
+    "ms": 2419
+   },
+   "pointwise_b16": {
+    "kept": [
+     "71877"
+    ],
+    "error": null,
+    "ms": 3897
+   },
+   "listwise": {
+    "kept": [
+     "245320",
+     "161799"
+    ],
+    "error": null,
+    "ms": 3173
+   }
+  },
+  {
+   "id": "fr_short:173302",
+   "text": "cuisine et table",
+   "target": "173302",
+   "target_rank": 3,
+   "pointwise_b1": {
+    "kept": [
+     "186980",
+     "480122",
+     "173302",
+     "30213",
+     "485844",
+     "397133",
+     "472046",
+     "481386",
+     "568195",
+     "520264"
+    ],
+    "error": null,
+    "ms": 2921
+   },
+   "pointwise_b16": {
+    "kept": [
+     "186980",
+     "480122",
+     "173302",
+     "30213",
+     "485844",
+     "397133",
+     "472046"
+    ],
+    "error": null,
+    "ms": 4024
+   },
+   "listwise": {
+    "kept": [
+     "480122",
+     "186980",
+     "472046",
+     "396526"
+    ],
+    "error": null,
+    "ms": 2488
+   }
+  },
+  {
+   "id": "fr_short:491008",
+   "text": "couple restaurant pizza",
+   "target": "491008",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "329455",
+     "179141"
+    ],
+    "error": null,
+    "ms": 2750
+   },
+   "pointwise_b16": {
+    "kept": [
+     "491008",
+     "179141"
+    ],
+    "error": null,
+    "ms": 3784
+   },
+   "listwise": {
+    "kept": [
+     "520264"
+    ],
+    "error": null,
+    "ms": 2288
+   }
+  },
+  {
+   "id": "fr_short:60102",
+   "text": "hommes ballon football",
+   "target": "60102",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "60102",
+     "188296"
+    ],
+    "error": null,
+    "ms": 3110
+   },
+   "pointwise_b16": {
+    "kept": [
+     "60102"
+    ],
+    "error": null,
+    "ms": 3472
+   },
+   "listwise": {
+    "kept": [
+     "60102"
+    ],
+    "error": null,
+    "ms": 2388
+   }
+  },
+  {
+   "id": "fr_short:281032",
+   "text": "homme cuisine plat aluminium",
+   "target": "281032",
+   "target_rank": 3,
+   "pointwise_b1": {
+    "kept": [
+     "281032",
+     "44279",
+     "24567",
+     "397133"
+    ],
+    "error": null,
+    "ms": 3552
+   },
+   "pointwise_b16": {
+    "kept": [
+     "281032",
+     "44279"
+    ],
+    "error": null,
+    "ms": 3805
+   },
+   "listwise": {
+    "kept": [
+     "281032"
+    ],
+    "error": null,
+    "ms": 2245
+   }
+  },
+  {
+   "id": "fr_short:6471",
+   "text": "batteur baseball",
+   "target": "6471",
+   "target_rank": 6,
+   "pointwise_b1": {
+    "kept": [
+     "302107",
+     "485480",
+     "356094",
+     "427256",
+     "248752",
+     "6471",
+     "123213",
+     "239773",
+     "193181",
+     "464089",
+     "548339",
+     "474344",
+     "72795",
+     "377588"
+    ],
+    "error": null,
+    "ms": 2808
+   },
+   "pointwise_b16": {
+    "kept": [
+     "302107",
+     "485480",
+     "356094",
+     "427256",
+     "248752",
+     "6471",
+     "123213",
+     "239773",
+     "193181",
+     "464089",
+     "548339",
+     "72795",
+     "377588"
+    ],
+    "error": null,
+    "ms": 4046
+   },
+   "listwise": {
+    "kept": [
+     "302107",
+     "485480",
+     "427256",
+     "248752",
+     "6471",
+     "123213",
+     "239773",
+     "193181",
+     "464089",
+     "548339",
+     "72795",
+     "356094"
+    ],
+    "error": null,
+    "ms": 2866
+   }
+  },
+  {
+   "id": "fr_short:489611",
+   "text": "enfant jouant nintendo wii",
+   "target": "489611",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "489611",
+     "144984",
+     "369310",
+     "411817",
+     "556000",
+     "518770"
+    ],
+    "error": null,
+    "ms": 2725
+   },
+   "pointwise_b16": {
+    "kept": [
+     "369310",
+     "518770"
+    ],
+    "error": null,
+    "ms": 3867
+   },
+   "listwise": {
+    "kept": [
+     "369310",
+     "411817"
+    ],
+    "error": null,
+    "ms": 1972
+   }
+  },
+  {
+   "id": "fr_short:529105",
+   "text": "cheval couché champ",
+   "target": "529105",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "529105"
+    ],
+    "error": null,
+    "ms": 2740
+   },
+   "pointwise_b16": {
+    "kept": [
+     "529105"
+    ],
+    "error": null,
+    "ms": 3548
+   },
+   "listwise": {
+    "kept": [
+     "529105"
+    ],
+    "error": null,
+    "ms": 3003
+   }
+  },
+  {
+   "id": "fr_short:423971",
+   "text": "salle de bain toilettes",
+   "target": "423971",
+   "target_rank": 5,
+   "pointwise_b1": {
+    "kept": [
+     "59920",
+     "332455",
+     "53505",
+     "163258",
+     "423971",
+     "550797",
+     "117914",
+     "446574",
+     "90108",
+     "484415",
+     "328959",
+     "350833",
+     "92124",
+     "555012",
+     "111951",
+     "581615"
+    ],
+    "error": null,
+    "ms": 3209
+   },
+   "pointwise_b16": {
+    "kept": [
+     "59920",
+     "53505",
+     "163258",
+     "446574",
+     "90108",
+     "484415",
+     "350833",
+     "92124",
+     "555012",
+     "111951"
+    ],
+    "error": null,
+    "ms": 3236
+   },
+   "listwise": {
+    "kept": [
+     "59920",
+     "53505",
+     "163258",
+     "446574",
+     "90108",
+     "328959",
+     "350833",
+     "111951"
+    ],
+    "error": null,
+    "ms": 1873
+   }
+  },
+  {
+   "id": "fr_short:418961",
+   "text": "horloge décorative dorée grise",
+   "target": "418961",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "418961",
+     "334399",
+     "88345"
+    ],
+    "error": null,
+    "ms": 3349
+   },
+   "pointwise_b16": {
+    "kept": [
+     "418961",
+     "455352",
+     "88345"
+    ],
+    "error": null,
+    "ms": 4408
+   },
+   "listwise": {
+    "kept": [
+     "418961",
+     "392228",
+     "88345",
+     "455352"
+    ],
+    "error": null,
+    "ms": 2075
+   }
+  },
+  {
+   "id": "fr_short:189698",
+   "text": "panneau de rue propre",
+   "target": "189698",
+   "target_rank": 10,
+   "pointwise_b1": {
+    "kept": [
+     "11615",
+     "484029",
+     "189698",
+     "502910",
+     "190923",
+     "410712"
+    ],
+    "error": null,
+    "ms": 2905
+   },
+   "pointwise_b16": {
+    "kept": [
+     "189698"
+    ],
+    "error": null,
+    "ms": 3923
+   },
+   "listwise": {
+    "kept": [
+     "189698",
+     "484029",
+     "11615",
+     "41488"
+    ],
+    "error": null,
+    "ms": 2370
+   }
+  },
+  {
+   "id": "fr_short:129756",
+   "text": "homme herbe animaux",
+   "target": "129756",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "129756",
+     "288685",
+     "353051"
+    ],
+    "error": null,
+    "ms": 3072
+   },
+   "pointwise_b16": {
+    "kept": [
+     "129756",
+     "288685",
+     "353051"
+    ],
+    "error": null,
+    "ms": 4884
+   },
+   "listwise": {
+    "kept": [
+     "129756",
+     "353051"
+    ],
+    "error": null,
+    "ms": 2292
+   }
+  },
+  {
+   "id": "fr_short:245764",
+   "text": "chat sur toilettes",
+   "target": "245764",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "245764"
+    ],
+    "error": null,
+    "ms": 2962
+   },
+   "pointwise_b16": {
+    "kept": [
+     "245764"
+    ],
+    "error": null,
+    "ms": 4234
+   },
+   "listwise": {
+    "kept": [
+     "245764"
+    ],
+    "error": null,
+    "ms": 2577
+   }
+  },
+  {
+   "id": "fr_short:154339",
+   "text": "manomètres endroit sombre",
+   "target": "154339",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "154339"
+    ],
+    "error": null,
+    "ms": 4359
+   },
+   "pointwise_b16": {
+    "kept": [
+     "154339"
+    ],
+    "error": null,
+    "ms": 4281
+   },
+   "listwise": {
+    "kept": [
+     "154339",
+     "280325"
+    ],
+    "error": null,
+    "ms": 2263
+   }
+  },
+  {
+   "id": "fr_short:213035",
+   "text": "personnes touchant téléphones",
+   "target": "213035",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "213035",
+     "151000",
+     "229216",
+     "388903",
+     "300039",
+     "259597",
+     "388927",
+     "203629",
+     "398377",
+     "66771",
+     "120420",
+     "53909",
+     "499266"
+    ],
+    "error": null,
+    "ms": 3355
+   },
+   "pointwise_b16": {
+    "kept": [
+     "213035",
+     "229216",
+     "388903",
+     "300039",
+     "259597",
+     "388927",
+     "203629",
+     "398377",
+     "66771",
+     "120420",
+     "499266",
+     "411817"
+    ],
+    "error": null,
+    "ms": 4089
+   },
+   "listwise": {
+    "kept": [
+     "398377",
+     "213035",
+     "229216",
+     "388903",
+     "66771",
+     "203629"
+    ],
+    "error": null,
+    "ms": 2075
+   }
+  },
+  {
+   "id": "fr_short:553669",
+   "text": "homme chemise marron ordinateur banc",
+   "target": "553669",
+   "target_rank": 4,
+   "pointwise_b1": {
+    "kept": [
+     "345252",
+     "553669"
+    ],
+    "error": null,
+    "ms": 3453
+   },
+   "pointwise_b16": {
+    "kept": [
+     "345252",
+     "553669"
+    ],
+    "error": null,
+    "ms": 4120
+   },
+   "listwise": {
+    "kept": [
+     "553669"
+    ],
+    "error": null,
+    "ms": 2670
+   }
+  },
+  {
+   "id": "fr_short:222299",
+   "text": "chaussures casquette ipod badge",
+   "target": "222299",
+   "target_rank": 3,
+   "pointwise_b1": {
+    "kept": [
+     "222299"
+    ],
+    "error": null,
+    "ms": 3898
+   },
+   "pointwise_b16": {
+    "kept": [
+     "222299"
+    ],
+    "error": null,
+    "ms": 3729
+   },
+   "listwise": {
+    "kept": [
+     "222299"
+    ],
+    "error": null,
+    "ms": 2531
+   }
+  },
+  {
+   "id": "fr_short:485844",
+   "text": "dame tenant bol",
+   "target": "485844",
+   "target_rank": 2,
+   "pointwise_b1": {
+    "kept": [
+     "261535",
+     "403122",
+     "39480",
+     "179487",
+     "480936",
+     "410650",
+     "463174",
+     "161861",
+     "229849"
+    ],
+    "error": null,
+    "ms": 2861
+   },
+   "pointwise_b16": {
+    "kept": [],
+    "error": null,
+    "ms": 3917
+   },
+   "listwise": {
+    "kept": [
+     "110042"
+    ],
+    "error": null,
+    "ms": 1871
+   }
+  },
+  {
+   "id": "fr_short:233727",
+   "text": "bus tournant rue",
+   "target": "233727",
+   "target_rank": 4,
+   "pointwise_b1": {
+    "kept": [
+     "176037",
+     "15338",
+     "233727",
+     "88462",
+     "296224",
+     "338625",
+     "336232"
+    ],
+    "error": null,
+    "ms": 3226
+   },
+   "pointwise_b16": {
+    "kept": [
+     "15338",
+     "233727",
+     "211674"
+    ],
+    "error": null,
+    "ms": 4136
+   },
+   "listwise": {
+    "kept": [
+     "233727",
+     "211674"
+    ],
+    "error": null,
+    "ms": 3166
+   }
+  },
+  {
+   "id": "fr_short:455937",
+   "text": "homme jouant jeux vidéo",
+   "target": "455937",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "455937",
+     "345252",
+     "411817",
+     "300341",
+     "23899",
+     "195842",
+     "36936",
+     "91500",
+     "506178"
+    ],
+    "error": null,
+    "ms": 3215
+   },
+   "pointwise_b16": {
+    "kept": [
+     "455937",
+     "345252",
+     "411817",
+     "300341",
+     "23899",
+     "195842",
+     "36936",
+     "533145",
+     "91500",
+     "468501",
+     "492110"
+    ],
+    "error": null,
+    "ms": 4385
+   },
+   "listwise": {
+    "kept": [
+     "455937",
+     "345252",
+     "300341",
+     "23899",
+     "195842",
+     "36936",
+     "91500",
+     "468501",
+     "506178"
+    ],
+    "error": null,
+    "ms": 2200
+   }
+  },
+  {
+   "id": "fr_short:311950",
+   "text": "hot dog moutarde ketchup",
+   "target": "311950",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "311950",
+     "148662",
+     "534041",
+     "513567"
+    ],
+    "error": null,
+    "ms": 2844
+   },
+   "pointwise_b16": {
+    "kept": [
+     "311950"
+    ],
+    "error": null,
+    "ms": 3940
+   },
+   "listwise": {
+    "kept": [
+     "311950"
+    ],
+    "error": null,
+    "ms": 2594
+   }
+  },
+  {
+   "id": "fr_short:394206",
+   "text": "hommes à l'arrière d'un camion",
+   "target": "394206",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "394206",
+     "259571"
+    ],
+    "error": null,
+    "ms": 3186
+   },
+   "pointwise_b16": {
+    "kept": [
+     "394206",
+     "259571"
+    ],
+    "error": null,
+    "ms": 3922
+   },
+   "listwise": {
+    "kept": [
+     "259571",
+     "394206",
+     "18837"
+    ],
+    "error": null,
+    "ms": 2247
+   }
+  },
+  {
+   "id": "fr_short:42178",
+   "text": "gare avec nombreux trains",
+   "target": "42178",
+   "target_rank": 10,
+   "pointwise_b1": {
+    "kept": [
+     "482585",
+     "234660",
+     "42178",
+     "448410"
+    ],
+    "error": null,
+    "ms": 2667
+   },
+   "pointwise_b16": {
+    "kept": [
+     "482585",
+     "234660",
+     "448410",
+     "253835"
+    ],
+    "error": null,
+    "ms": 3875
+   },
+   "listwise": {
+    "kept": [
+     "482585",
+     "234660",
+     "42178"
+    ],
+    "error": null,
+    "ms": 2187
+   }
+  },
+  {
+   "id": "fr_short:446574",
+   "text": "salle de bains baignoire toilettes",
+   "target": "446574",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "446574",
+     "90108",
+     "350833",
+     "555012",
+     "117914",
+     "547816",
+     "342295",
+     "53505",
+     "92124",
+     "357567"
+    ],
+    "error": null,
+    "ms": 2525
+   },
+   "pointwise_b16": {
+    "kept": [
+     "446574",
+     "90108",
+     "350833",
+     "555012",
+     "117914",
+     "547816",
+     "289992",
+     "342295",
+     "53505"
+    ],
+    "error": null,
+    "ms": 3954
+   },
+   "listwise": {
+    "kept": [
+     "90108",
+     "446574",
+     "350833",
+     "547816",
+     "111951"
+    ],
+    "error": null,
+    "ms": 2340
+   }
+  },
+  {
+   "id": "fr_short:206838",
+   "text": "femmes à cheval dans l'océan",
+   "target": "206838",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "206838"
+    ],
+    "error": null,
+    "ms": 2515
+   },
+   "pointwise_b16": {
+    "kept": [
+     "206838"
+    ],
+    "error": null,
+    "ms": 3519
+   },
+   "listwise": {
+    "kept": [
+     "206838"
+    ],
+    "error": null,
+    "ms": 2413
+   }
+  },
+  {
+   "id": "fr_short:53505",
+   "text": "petite salle bain toilettes",
+   "target": "53505",
+   "target_rank": 9,
+   "pointwise_b1": {
+    "kept": [
+     "446574",
+     "163258",
+     "59920",
+     "117914",
+     "423971",
+     "328959",
+     "92124",
+     "376442",
+     "53505",
+     "384850",
+     "555012",
+     "550797",
+     "547816",
+     "90108"
+    ],
+    "error": null,
+    "ms": 2693
+   },
+   "pointwise_b16": {
+    "kept": [
+     "446574",
+     "163258",
+     "59920",
+     "328959",
+     "92124",
+     "384850",
+     "547816",
+     "90108"
+    ],
+    "error": null,
+    "ms": 4019
+   },
+   "listwise": {
+    "kept": [
+     "446574",
+     "163258",
+     "59920",
+     "92124",
+     "384850",
+     "547816",
+     "90108"
+    ],
+    "error": null,
+    "ms": 2443
+   }
+  },
+  {
+   "id": "fr_short:341196",
+   "text": "surfer vagues",
+   "target": "341196",
+   "target_rank": 1,
+   "pointwise_b1": {
+    "kept": [
+     "341196",
+     "505451",
+     "148739",
+     "437331",
+     "417911",
+     "32570",
+     "515350",
+     "513524",
+     "364126",
+     "45090",
+     "177357",
+     "252701",
+     "535858",
+     "21879",
+     "380711",
+     "356505"
+    ],
+    "error": null,
+    "ms": 2299
+   },
+   "pointwise_b16": {
+    "kept": [
+     "341196",
+     "505451",
+     "148739",
+     "437331",
+     "417911",
+     "32570",
+     "515350",
+     "513524",
+     "364126",
+     "45090",
+     "177357",
+     "252701",
+     "21879",
+     "356505"
+    ],
+    "error": null,
+    "ms": 3518
+   },
+   "listwise": {
+    "kept": [
+     "341196",
+     "32570",
+     "364126",
+     "437331",
+     "177357",
+     "356505",
+     "21879",
+     "252701",
+     "148739",
+     "505451",
+     "513524",
+     "45090",
+     "417911"
+    ],
+    "error": null,
+    "ms": 2310
+   }
+  },
+  {
+   "id": "fr_short:329319",
+   "text": "chat banc bois",
+   "target": "329319",
+   "target_rank": 6,
+   "pointwise_b1": {
+    "kept": [
+     "279145",
+     "118515",
+     "49810",
+     "329319",
+     "25560",
+     "297085"
+    ],
+    "error": null,
+    "ms": 3872
+   },
+   "pointwise_b16": {
+    "kept": [
+     "80666",
+     "279145",
+     "118515",
+     "329319"
+    ],
+    "error": null,
+    "ms": 3665
+   },
+   "listwise": {
+    "kept": [
+     "118515",
+     "329319",
+     "279145"
+    ],
+    "error": null,
+    "ms": 2262
+   }
+  },
+  {
+   "id": "neg:0",
+   "text": "une pyramide d'Égypte",
+   "target": null,
+   "target_rank": null,
+   "pointwise_b1": {
+    "kept": [],
+    "error": null,
+    "ms": 2954
+   },
+   "pointwise_b16": {
+    "kept": [],
+    "error": null,
+    "ms": 4216
+   },
+   "listwise": {
+    "kept": [],
+    "error": null,
+    "ms": 2391
+   }
+  },
+  {
+   "id": "neg:2",
+   "text": "une aurore boréale",
+   "target": null,
+   "target_rank": null,
+   "pointwise_b1": {
+    "kept": [],
+    "error": null,
+    "ms": 3059
+   },
+   "pointwise_b16": {
+    "kept": [],
+    "error": null,
+    "ms": 4197
+   },
+   "listwise": {
+    "kept": [],
+    "error": null,
+    "ms": 2297
+   }
+  },
+  {
+   "id": "neg:4",
+   "text": "un kangourou",
+   "target": null,
+   "target_rank": null,
+   "pointwise_b1": {
+    "kept": [],
+    "error": null,
+    "ms": 2981
+   },
+   "pointwise_b16": {
+    "kept": [],
+    "error": null,
+    "ms": 3528
+   },
+   "listwise": {
+    "kept": [],
+    "error": null,
+    "ms": 2258
+   }
+  },
+  {
+   "id": "neg:6",
+   "text": "la tour Eiffel",
+   "target": null,
+   "target_rank": null,
+   "pointwise_b1": {
+    "kept": [],
+    "error": null,
+    "ms": 2862
+   },
+   "pointwise_b16": {
+    "kept": [],
+    "error": null,
+    "ms": 3617
+   },
+   "listwise": {
+    "kept": [],
+    "error": null,
+    "ms": 2637
+   }
+  },
+  {
+   "id": "neg:9",
+   "text": "un manchot sur la glace",
+   "target": null,
+   "target_rank": null,
+   "pointwise_b1": {
+    "kept": [],
+    "error": null,
+    "ms": 2925
+   },
+   "pointwise_b16": {
+    "kept": [],
+    "error": null,
+    "ms": 3543
+   },
+   "listwise": {
+    "kept": [],
+    "error": null,
+    "ms": 2129
+   }
+  },
+  {
+   "id": "neg:14",
+   "text": "un tigre",
+   "target": null,
+   "target_rank": null,
+   "pointwise_b1": {
+    "kept": [],
+    "error": null,
+    "ms": 3569
+   },
+   "pointwise_b16": {
+    "kept": [],
+    "error": null,
+    "ms": 4262
+   },
+   "listwise": {
+    "kept": [],
+    "error": null,
+    "ms": 2587
+   }
+  },
+  {
+   "id": "neg:16",
+   "text": "une fusée au décollage",
+   "target": null,
+   "target_rank": null,
+   "pointwise_b1": {
+    "kept": [],
+    "error": null,
+    "ms": 4768
+   },
+   "pointwise_b16": {
+    "kept": [],
+    "error": null,
+    "ms": 4079
+   },
+   "listwise": {
+    "kept": [],
+    "error": null,
+    "ms": 1989
+   }
+  },
+  {
+   "id": "neg:18",
+   "text": "une partie d'échecs",
+   "target": null,
+   "target_rank": null,
+   "pointwise_b1": {
+    "kept": [],
+    "error": null,
+    "ms": 3205
+   },
+   "pointwise_b16": {
+    "kept": [],
+    "error": null,
+    "ms": 3639
+   },
+   "listwise": {
+    "kept": [],
+    "error": null,
+    "ms": 2169
+   }
+  },
+  {
+   "id": "neg:19",
+   "text": "un concert de rock",
+   "target": null,
+   "target_rank": null,
+   "pointwise_b1": {
+    "kept": [],
+    "error": null,
+    "ms": 4326
+   },
+   "pointwise_b16": {
+    "kept": [],
+    "error": null,
+    "ms": 4095
+   },
+   "listwise": {
+    "kept": [],
+    "error": null,
+    "ms": 2234
+   }
+  }
+ ]
+}

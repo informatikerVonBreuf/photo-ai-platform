@@ -108,3 +108,14 @@ def test_ollama_client_sends_schema_and_disables_thinking() -> None:
     assert seen["think"] is False and seen["stream"] is False
     assert result.citations == [{"label": "P1", "photo_id": "p-dog"}]
     assert result.usage == {"input_tokens": 120, "output_tokens": 12}
+
+
+def test_card_text_carries_capture_date_time_and_place() -> None:
+    from datetime import datetime
+
+    from backend.app.answer import card_text
+
+    text = card_text({"ai_caption": "Rue éclairée", "taken_at": datetime(2025, 11, 8, 19, 57),
+                      "place_label": "Shaoxing, Zhejiang, China"})
+    assert "Date : 8 novembre 2025 à 19 h 57" in text
+    assert "Lieu : Shaoxing, Zhejiang, China" in text

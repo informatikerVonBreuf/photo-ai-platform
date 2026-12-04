@@ -35,6 +35,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.app.answer import (  # noqa: E402
+    ANSWER_INSTRUCTION,
     GeminiAnswerClient,
     OllamaAnswerClient,
     answer_question,
@@ -50,6 +51,15 @@ from ml.evaluation.run_benchmark import (  # noqa: E402
     rrf,
     run_channel,
 )
+
+# Previous instruction (ADR 0003), kept to reproduce the comparison: the
+# concise one now in production answered 18 % faster with no loss (ADR 0004).
+VERBOSE_INSTRUCTION = ANSWER_INSTRUCTION.replace(
+    "- answer : 1 ou 2 phrases courtes (moins de 40 mots) ; cite seulement les "
+    "fiches qui répondent, entre crochets, ex. [P2] ; ne décris pas chaque fiche. ",
+    "- answer : 1 à 4 phrases, cite les fiches entre crochets, ex. [P2]. ",
+)
+assert VERBOSE_INSTRUCTION != ANSWER_INSTRUCTION
 
 TEMPLATES = (
     "As-tu une photo avec {q} ?",
@@ -170,6 +180,7 @@ async def evaluate_model(
     *,
     source: str,
     cards: int,
+    instruction: str = ANSWER_INSTRUCTION,
 ) -> dict[str, Any]:
     client = make_client(spec)
     rows = []
@@ -177,7 +188,9 @@ async def evaluate_model(
         results = cards_for(corpus, rankings[question["id"]], source, cards)
         started = time.perf_counter()
         try:
-            answer = await answer_question(client, question["question"], results, max_cards=cards)
+            answer = await answer_question(
+                client, question["question"], results, max_cards=cards, instruction=instruction
+            )
             payload = answer.as_dict()
             error = None
         except Exception as exc:  # recorded as a failure of the model
@@ -228,6 +241,11 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "mean_output_tokens": round(
             float(np.mean([r["usage"].get("output_tokens", 0) for r in rows])), 1
         ),
+        **{
+            f"median_{key}": round(float(np.median(values)), 1)
+            for key in ("input_tokens", "load_ms", "prompt_ms", "generation_ms")
+            if (values := [r["usage"][key] for r in rows if key in r["usage"]])
+        },
     }
 
 
@@ -244,6 +262,8 @@ def main() -> int:
     parser.add_argument("--answerable", type=int, default=40)
     parser.add_argument("--cards", type=int, default=8)
     parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--verbose-answers", action="store_true",
+                        help="previous 1-4 sentence instruction (ADR 0003)")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--output-name", default="answers")
     args = parser.parse_args()
@@ -258,7 +278,8 @@ def main() -> int:
     results = [
         asyncio.run(
             evaluate_model(
-                spec, questions, rankings, corpus, source=args.source, cards=args.cards
+                spec, questions, rankings, corpus, source=args.source, cards=args.cards,
+                instruction=VERBOSE_INSTRUCTION if args.verbose_answers else ANSWER_INSTRUCTION,
             )
         )
         for spec in args.models
@@ -266,7 +287,8 @@ def main() -> int:
     out = REPORTS_ROOT / corpus.name / f"{args.output_name}.json"
     out.write_text(
         json.dumps(
-            {"fusion": args.fusion, "source": args.source, "cards": args.cards, "models": results},
+            {"fusion": args.fusion, "source": args.source, "cards": args.cards,
+             "verbose_answers": args.verbose_answers, "models": results},
             ensure_ascii=False,
             indent=1,
         ),

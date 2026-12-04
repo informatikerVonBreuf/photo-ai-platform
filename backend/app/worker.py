@@ -7,6 +7,7 @@ from typing import Any
 
 from .config import Settings, get_settings
 from .database import Database
+from .metadata_indexer import METADATA_JOB_TYPE, MetadataIndexer
 from .queue import JobQueue
 from .retrieval import LocalRetrievalClient, OllamaTextEmbedder, caption_document
 
@@ -92,6 +93,7 @@ async def process_ingest_job(
     database: Database,
     retrieval: LocalRetrievalClient,
     settings: Settings,
+    metadata: MetadataIndexer | None = None,
 ) -> None:
     payload = job["payload"]
     photo_id = str(payload["photo_id"])
@@ -118,6 +120,11 @@ async def process_ingest_job(
         vector=vector,
         payload=photo_payload(photo),
     )
+    if metadata is not None:
+        try:
+            await metadata.index_photo(database, photo_id, content)
+        except Exception:  # capture metadata is optional: never fail ingest
+            LOGGER.exception("Capture metadata failed for %s", photo_id)
     await asyncio.to_thread(
         database.complete_ingest_job,
         str(job["id"]),
@@ -125,6 +132,24 @@ async def process_ingest_job(
         embedding_model=str(embedding.get("model", "unknown")),
         embedding_revision=embedding.get("revision"),
     )
+
+
+async def process_metadata_job(
+    *,
+    job: dict[str, Any],
+    database: Database,
+    metadata: MetadataIndexer,
+    settings: Settings,
+) -> None:
+    photo_id = str(job["payload"]["photo_id"])
+    photo = await asyncio.to_thread(database.get_photo, photo_id)
+    if photo is None:
+        await asyncio.to_thread(database.complete_job, str(job["id"]), "Photo supprimée")
+        return
+    image_path = resolve_storage_file(settings.storage_dir, str(photo["storage_key"]))
+    content = await asyncio.to_thread(image_path.read_bytes)
+    message = await metadata.index_photo(database, photo_id, content)
+    await asyncio.to_thread(database.complete_job, str(job["id"]), message)
 
 
 async def run_worker(settings: Settings) -> None:
@@ -151,7 +176,12 @@ async def run_worker(settings: Settings) -> None:
     )
 
     indexer = CaptionIndexer(settings) if settings.caption_search_enabled else None
-    job_types = [*INGEST_JOB_TYPES, *([CAPTION_JOB_TYPE] if indexer else [])]
+    metadata = MetadataIndexer(settings.geonames_dir)
+    job_types = [
+        *INGEST_JOB_TYPES,
+        METADATA_JOB_TYPE,
+        *([CAPTION_JOB_TYPE] if indexer else []),
+    ]
 
     await asyncio.to_thread(database.open)
     if queue is not None:
@@ -180,6 +210,11 @@ async def run_worker(settings: Settings) -> None:
                         database=database,
                         retrieval=retrieval,
                         settings=settings,
+                        metadata=metadata,
+                    )
+                elif job["job_type"] == METADATA_JOB_TYPE:
+                    await process_metadata_job(
+                        job=job, database=database, metadata=metadata, settings=settings
                     )
                 else:
                     raise RuntimeError(f"Unsupported job type: {job['job_type']}")
