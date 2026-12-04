@@ -49,6 +49,38 @@ CREATE TABLE IF NOT EXISTS photos (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Machine-generated description, kept apart from the user's caption/tags so
+-- that an enrichment run never overwrites manual edits.
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS ai_caption TEXT NOT NULL DEFAULT '';
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS ai_tags TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS enrichment JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+-- Capture metadata read from EXIF at ingest (local wall-clock time, GPS) and
+-- the offline place hierarchy of the GPS fix (backend/app/geo.py). Queries
+-- such as "Noël 2023 à Lyon" filter on these columns (ADR 0004).
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS taken_at TIMESTAMP;
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS utc_offset_minutes INTEGER;
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS camera TEXT NOT NULL DEFAULT '';
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS country_code TEXT;
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS place_label TEXT NOT NULL DEFAULT '';
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS place_keys TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS nearby_place_keys TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS metadata_indexed_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS photos_taken_at_idx ON photos (taken_at);
+CREATE INDEX IF NOT EXISTS photos_place_keys_idx ON photos USING GIN (place_keys);
+
+-- Names of the places present in the library (all languages GeoNames and
+-- CLDR know), used to recognise "Nankin" or "Chine" in a query.
+CREATE TABLE IF NOT EXISTS places (
+    key TEXT PRIMARY KEY,
+    level TEXT NOT NULL,
+    name TEXT NOT NULL,
+    aliases TEXT[] NOT NULL DEFAULT '{}',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE OR REPLACE FUNCTION update_photo_search_document()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -58,7 +90,9 @@ BEGIN
         'simple',
         coalesce(NEW.original_filename, '') || ' ' ||
         coalesce(NEW.caption, '') || ' ' ||
-        coalesce(array_to_string(NEW.tags, ' '), '')
+        coalesce(array_to_string(NEW.tags, ' '), '') || ' ' ||
+        coalesce(NEW.ai_caption, '') || ' ' ||
+        coalesce(array_to_string(NEW.ai_tags, ' '), '')
     );
     NEW.updated_at := now();
     RETURN NEW;
@@ -67,7 +101,7 @@ $$;
 
 DROP TRIGGER IF EXISTS photos_search_document_trigger ON photos;
 CREATE TRIGGER photos_search_document_trigger
-BEFORE INSERT OR UPDATE OF original_filename, caption, tags
+BEFORE INSERT OR UPDATE OF original_filename, caption, tags, ai_caption, ai_tags
 ON photos
 FOR EACH ROW
 EXECUTE FUNCTION update_photo_search_document();
@@ -120,3 +154,13 @@ CREATE TABLE IF NOT EXISTS cluster_photos (
     assignment_source TEXT NOT NULL DEFAULT 'algorithm',
     PRIMARY KEY (cluster_id, photo_id)
 );
+
+CREATE TABLE IF NOT EXISTS feedback (
+    id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+    feature TEXT NOT NULL,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 0 AND 5),
+    comment TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS feedback_created_idx ON feedback (created_at DESC);

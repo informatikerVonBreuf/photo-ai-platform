@@ -5,7 +5,6 @@ from collections.abc import Mapping, Sequence
 from statistics import mean
 from typing import Any
 
-
 Relevance = Mapping[str, float] | set[str]
 
 
@@ -161,10 +160,10 @@ def binary_classification_metrics(
     truth = [bool(label) for label in labels]
     probabilities = [min(1.0, max(0.0, float(score))) for score in scores]
     predictions = [score >= threshold for score in probabilities]
-    tp = sum(prediction and label for prediction, label in zip(predictions, truth))
-    fp = sum(prediction and not label for prediction, label in zip(predictions, truth))
-    tn = sum(not prediction and not label for prediction, label in zip(predictions, truth))
-    fn = sum(not prediction and label for prediction, label in zip(predictions, truth))
+    tp = sum(prediction and label for prediction, label in zip(predictions, truth, strict=True))
+    fp = sum(prediction and not label for prediction, label in zip(predictions, truth, strict=True))
+    tn = sum(not prediction and not label for prediction, label in zip(predictions, truth, strict=True))
+    fn = sum(not prediction and label for prediction, label in zip(predictions, truth, strict=True))
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
     specificity = tn / (tn + fp) if tn + fp else 0.0
@@ -202,7 +201,7 @@ def binary_classification_metrics(
         "false_negative_rate": fn / (fn + tp) if fn + tp else 0.0,
         "brier_score": mean(
             (score - float(label)) ** 2
-            for score, label in zip(probabilities, truth)
+            for score, label in zip(probabilities, truth, strict=True)
         ),
         "expected_calibration_error": expected_calibration_error,
         "true_positives": tp,

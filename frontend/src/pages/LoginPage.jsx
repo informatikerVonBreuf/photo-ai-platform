@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 export default function LoginPage() {
   const nav = useNavigate();
   const [email, setEmail] = useState("");
-  const [pwd, setPwd] = useState("");
 
   function submit(e) {
     e.preventDefault();
@@ -21,21 +20,27 @@ export default function LoginPage() {
             <img src="/Logo/logotransparent3.png" alt="Multipix" />
           </div>
           <div className="authTitle">Multipix</div>
-          <div className="authSub">Connecte-toi pour gérer tes libraries & tes recherches.</div>
+          <div className="authSub">
+            Ouvre une session locale pour gérer tes bibliothèques et tes recherches.
+          </div>
         </div>
 
         <div className="card authCard">
           <form className="authForm" onSubmit={submit}>
             <label className="field">
               Email
-              <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ex: choun@email.com" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="ex: prenom.nom@exemple.fr"
+              />
             </label>
-            <label className="field">
-              Mot de passe
-              <input type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} placeholder="••••••••" />
-            </label>
-
-            <button className="btn primary">Se connecter</button>
+            <div className="mutedSmall">
+              Cette version locale n'utilise pas encore de compte ni de mot de passe.
+            </div>
+            <button className="btn primary">Ouvrir la session locale</button>
           </form>
         </div>
       </div>

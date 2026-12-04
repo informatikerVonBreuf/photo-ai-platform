@@ -1,247 +1,181 @@
-# Photo AI Platform
+# Multipix — recherche photo multimodale et RAG, local-first
 
-Plateforme locale de gestion, de recherche et de regroupement de photographies.
-Le produit vise les photographes et les equipes qui doivent conserver le
-controle de leurs images, de leurs index et de leurs modeles.
+[![CI](https://github.com/informatikerVonBreuf/photo-ai-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/informatikerVonBreuf/photo-ai-platform/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)
+![React 19](https://img.shields.io/badge/react-19-61DAFB)
+![Local first](https://img.shields.io/badge/inference-local--first-2E7D32)
 
-## Capacites
+Multipix retrouve des photos à partir d'une phrase en **français ou en
+anglais**, d'une image de référence ou d'une question (« As-tu une photo de
+girafes sous un arbre ? »), et répond en **citant les photos** qui le
+prouvent. Tout tourne sur un portable sans GPU ; les modèles cloud (Google
+Gemini) ne sont utilisés que si on les active explicitement, rôle par rôle.
 
-- import et organisation de bibliotheques et de shootings ;
-- recherche texte -> image avec fusion lexicale et visuelle ;
-- recherche image -> image et filtre par personne ;
-- regroupement par metadonnees et graphe de similarite ;
-- enrichissement optionnel par modele vision-langage local ;
-- visualisation et validation des resultats dans le frontend.
+## Points clés
 
-## Etat du projet
+- **Retrieval hybride mesuré** : SigLIP 2 (pixels) + légendes multilingues
+  EmbeddingGemma + lexical PostgreSQL, fusionnés par RRF pondérée, seuils
+  calibrés et politique de preuve textuelle.
+- **Dates et lieux compris** : « Noël 2023 à Lyon », « photos de l'été
+  dernier », « à Nankin » deviennent des filtres sur l'EXIF et un géocodage
+  inverse hors ligne (GeoNames) ; les questions « combien / quand » reçoivent
+  une réponse exacte calculée par le code.
+- **RAG ancré** : `POST /api/v1/ask` répond à partir de fiches de preuve, en
+  JSON contraint ; chaque citation est vérifiée, sinon le système s'abstient.
+  `/api/v1/ask/stream` affiche les photos dès la fin de la recherche.
+- **Évaluation reproductible** : benchmark COCO à vérité terrain humaine
+  (FR/EN), bootstrap apparié, calibration sur split séparé, rapports versionnés.
+- **Vie privée par conception** : services liés à `127.0.0.1`, cloud opt-in
+  déclaré dans `/api/v1/system/privacy`, images envoyées sans EXIF/GPS.
 
-Le frontend, les benchmarks ML et le premier pipeline backend local sont
-fonctionnels. L'API persiste les imports dans PostgreSQL, publie les jobs dans
-Redis, indexe les images avec un worker TinyCLIP local et recherche dans
-PostgreSQL/Qdrant. Les pages de recherche texte et image utilisent ces contrats
-reels ; elles n'affichent plus les anciens resultats aleatoires.
+## Résultats (COCO val2017, 1 000 images, 3 000 requêtes)
 
-Approches actuellement validees :
+| Système | nDCG@10 EN | nDCG@10 FR | nDCG@10 FR court |
+| --- | --- | --- | --- |
+| v1 — TinyCLIP + lexical | 0,669 | 0,454 | 0,443 |
+| v2 local — SigLIP 2 | 0,814 | 0,760 | 0,702 |
+| **v2 — SigLIP 2 + légendes Gemini + lexical (1 : 1 : 0,1)** | **0,831** | **0,804** | **0,750** |
 
-- recherche texte -> image avec index lexical PostgreSQL + TinyCLIP + RRF ;
-- recherche image -> image avec TinyCLIP et Qdrant ;
-- reranking des prompts complexes avec contraintes positives et negatives ;
-- clustering par buckets de metadonnees et graphe mutual-kNN ;
-- assignation d'une categorie a chaque image, y compris les singletons.
+Détails, options écartées (cross-encoder, Qwen3-Embedding, GTE, Nomic) et
+intervalles de confiance : [ADR 0002](docs/adr/0002-architecture-retrieval-v2.md)
+et [`reports/benchmarks/`](reports/benchmarks/coco_val2017_1k/results.md).
 
-La recherche et l'ingestion sont reliees au backend. Le clustering graphe, le
-filtre facial et le reranking de contraintes restent valides dans les
-notebooks/benchmarks mais ne sont pas encore exposes par l'API produit. Les
-ecrans correspondants restent donc experimentaux.
+### Photothèques réelles (PhotoBench, KDD 2026 : 3 albums, 300 requêtes)
 
-Les notebooks de recherche historiques sont conserves. Les notebooks `02` et
-`ml/experiments/artifact_benchmark.py` servent de reference reproductible.
+COCO n'a ni dates ni lieux. Sur trois vraies photothèques, avec des
+requêtes comme « photos de novembre 2022 » ou « forêt dans le district de
+Xihu » :
 
-## Architecture cible
+| Système | nDCG@10 EN | nDCG@10 FR | Requêtes date/lieu seules |
+| --- | --- | --- | --- |
+| v2 (images + légendes) | 0,446 | 0,410 | 0,07 / 0,11 |
+| **v2.1 + dates et lieux (ADR 0004)** | **0,616** | **0,579** | **0,81 / 0,81** |
 
-```text
-Frontend React
-    -> API FastAPI
-        -> PostgreSQL : metadonnees et jobs
-        -> Qdrant : vecteurs de recherche
-        -> stockage local/MinIO : images
-        -> Redis : file de traitements
-        -> workers ML locaux
-            -> TinyCLIP (candidat leger)
-            -> VLM local optionnel
+Gain +0,17 (IC95 [+0,13 ; +0,21]) dans les deux langues. Les pistes
+mesurées sans gain (métadonnées en texte, poids par langue, juge listwise)
+sont documentées dans l'[ADR 0004](docs/adr/0004-metadonnees-et-comprehension-des-requetes.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI[React + nginx] --> API[FastAPI]
+    API --> PG[(PostgreSQL<br/>catalogue, jobs, lexical)]
+    API --> QD[(Qdrant<br/>image + légendes)]
+    API --> RD[(Redis<br/>files de jobs)]
+    API --> EMB[Service SigLIP 2]
+    API --> OL[Ollama<br/>EmbeddingGemma, Gemma 4]
+    W[Worker] --> EMB & OL & QD & PG
+    EN[Enricher opt-in] -->|légendes FR/EN| GEM[Gemini]
+    EN --> PG
 ```
 
-Les modeles ne sont pas appeles via une API externe. Les poids sont stockes
-hors Git, verifies par checksum et charges depuis un chemin local.
+Le détail des canaux, de la fusion et de la génération est dans
+[docs/architecture-rag-multimodal.md](docs/architecture-rag-multimodal.md).
+
+## Démarrage rapide
+
+Prérequis : Docker Desktop, Python 3.12 (Conda), Node 22.
+
+```powershell
+Copy-Item .env.example .env                     # puis renseigner les mots de passe
+python scripts\provision_embedding_model.py --model-id siglip2-base-patch16-224 --accept-license
+.\scripts\prepare_backend_wheels.ps1
+.\scripts\prepare_embedding_wheels.ps1
+python scripts\download_geonames.py --countries FR   # lieux hors ligne (≈ 60 Mo)
+docker compose --profile ml --profile ollama up -d --build
+docker compose exec ollama ollama pull embeddinggemma:300m
+docker compose exec ollama ollama pull gemma4:e2b
+```
+
+Si Ollama est déjà installé sur la machine (recommandé sans GPU : les
+modèles disposent de toute la RAM au lieu de la limite de la VM Docker),
+ne pas activer le profil `ollama` et pointer l'API vers lui :
+`OLLAMA_URL=http://host.docker.internal:11434` dans `.env`, puis
+`ollama pull embeddinggemma:300m` et `ollama pull gemma4:e2b` sur l'hôte.
+
+| Service | Adresse |
+| --- | --- |
+| Application | http://127.0.0.1:5173 (port `FRONTEND_PORT`) |
+| API + OpenAPI | http://127.0.0.1:8000/docs (port `API_PORT`) |
+| Qdrant | http://127.0.0.1:6333/dashboard |
+
+Après un changement d'encodeur, réindexer :
+`POST /api/v1/index/images/reindex` puis `POST /api/v1/index/captions/backfill`.
+Pour des photos importées avant la v0.5 : `POST /api/v1/index/metadata/backfill`
+(dates et lieux).
+
+Activer les rôles cloud (légendes Gemini, juge, réponses) :
+voir [docs/exploitation.md](docs/exploitation.md#fournisseurs-cloud-opt-in).
+
+## Développement
+
+```powershell
+python -m pytest                                  # backend + évaluation
+python -m ruff check backend ml scripts
+cd frontend; npm ci; npm run lint; npm test; npm run build
+python scripts\verify_model_registry.py --strict   # poids présents et checksums
+```
+
+Reproduire le benchmark :
+
+```powershell
+python scripts\download_coco_val2017.py
+python -m ml.evaluation.caption_corpus --dataset ml\evaluation\datasets\coco_val2017_1k.json --provider gemini
+python -m ml.evaluation.run_benchmark --dataset ml\evaluation\datasets\coco_val2017_1k.json `
+  --fusion "v2=img:siglip2+cap:gemini:embeddinggemma+bm25:gemini@0.1"
+python -m ml.evaluation.answer_benchmark --models ollama:gemma4:e2b
+python scripts\download_photobench.py
+python -m ml.evaluation.photobench_data --translate   # requêtes FR (Gemini, texte seul)
+python -m ml.evaluation.photobench --lang en fr
+```
+
+Les contributions suivent [CONTRIBUTING.md](CONTRIBUTING.md) ; toute PR qui
+change le classement publie son delta de nDCG@10.
 
 ## Structure
 
 ```text
-backend/                  API FastAPI
-frontend/                 application React + Vite
-infra/                    configuration d'infrastructure
-ml/                       benchmarks et registre de modeles
-notebooks/                recherche organisee par capacite
-docs/                     architecture et decisions
-scripts/                  installation et audits
-compose.yaml              stack locale privee
+backend/        API FastAPI, workers, retrieval, génération ancrée
+frontend/       application React + Vite, servie par nginx
+ml/
+  evaluation/   benchmarks, calibration, jeux gelés, métriques
+  services/     service d'embedding (SigLIP 2 / TinyCLIP)
+  model_registry.json   modèles, licences, révisions, preuves
+docs/           architecture, ADR, exploitation, gouvernance
+reports/        résultats de benchmark versionnés
+scripts/        provisionnement, vérifications, téléchargements
+notebooks/      recherche exploratoire historique
+compose.yaml    stack privée (profils ml, vlm, cloud)
 ```
-
-## Demarrage du frontend
-
-```powershell
-cd frontend
-npm.cmd ci
-npm.cmd run dev
-```
-
-Le frontend est disponible sur `http://127.0.0.1:5173`.
-
-En mode developpement, le proxy Vite transmet les appels vers l'API Docker
-publiee sur `http://127.0.0.1:8002`. Pour desactiver les donnees de demonstration :
-
-```powershell
-$env:VITE_USE_MOCK = "false"
-$env:VITE_DEV_API_TARGET = "http://127.0.0.1:8002"
-npm.cmd run dev
-```
-
-## Environnement ML
-
-```powershell
-.\scripts\setup_ml_env.ps1
-conda activate env
-python ml\experiments\artifact_benchmark.py --top-k 10 --text-batch-size 8
-```
-
-Dans Jupyter, selectionner le kernel `Python (photo-ai-platform)`.
-
-Les rapports sont generes dans `reports/algorithm_tests/latest/` et ne sont pas
-versionnes.
-
-## Stack locale
-
-Le premier provisionnement telecharge explicitement le modele depuis sa
-revision figee. Apres cette etape, l'inference et les builds Docker sont hors
-ligne :
-
-```powershell
-Copy-Item .env.example .env
-.\scripts\setup_ml_env.ps1
-& 'c:\Users\choun\miniconda3\envs\env\python.exe' scripts\provision_embedding_model.py --accept-license
-.\scripts\prepare_backend_wheels.ps1
-.\scripts\prepare_embedding_wheels.ps1
-.\scripts\build_frontend_production.ps1
-docker compose --profile ml config
-docker compose --profile ml up --build
-```
-
-Services :
-
-- frontend Docker : `http://127.0.0.1:5174` ;
-- frontend Vite developpement : `http://127.0.0.1:5173` ;
-- API : `http://127.0.0.1:8002` ;
-- documentation API : `http://127.0.0.1:8002/docs` ;
-- tableau de bord Qdrant : `http://127.0.0.1:6335/dashboard` ;
-- console MinIO : `http://127.0.0.1:19001`.
-
-Les interfaces Qdrant et MinIO sont liees uniquement a `127.0.0.1` pour
-l'inspection locale. Leurs identifiants sont declares dans `.env`
-(`QDRANT_API_KEY`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`). PostgreSQL, Redis,
-le worker et le service d'embedding restent sur le reseau Docker prive.
-
-Qdrant ne contient pas les fichiers image : la collection
-`photos_tinyclip_v1` contient les vecteurs et leurs metadonnees. Les fichiers
-sont actuellement conserves dans le volume Docker `photo_storage` et servis par
-l'API sous `/media`. MinIO est provisionne pour la future migration vers le
-stockage objet, mais aucun bucket applicatif n'est encore utilise.
-
-Pour inspecter les donnees :
-
-- `GET /api/v1/photos` liste le catalogue et les URLs des images ;
-- `GET /api/v1/index/status` compare les statuts du catalogue ;
-- le tableau de bord Qdrant affiche les points de `photos_tinyclip_v1` ;
-- la bibliotheque du frontend affiche les fichiers via le proxy `/media`.
-
-Une photo n'est recherchable que lorsque son statut est `INDEXED`.
-
-Test d'integration reel, avec nettoyage automatique :
-
-```powershell
-docker compose --profile ml run --rm --no-deps `
-  -e PHOTO_AI_SMOKE_WITH_WORKER=true `
-  -e PHOTO_AI_EMBEDDING_SERVICE_ENABLED=true `
-  -e PHOTO_AI_VECTOR_SEARCH_ENABLED=true `
-  -e PHOTO_AI_TEXT_VECTOR_SCORE_THRESHOLD=0 `
-  api python smoke_stack.py
-```
-
-La commande verifie l'import, le job Redis/PostgreSQL, l'embedding local,
-Qdrant, la fusion RRF, un prompt long et la recherche image -> image.
-
-L'etat reel de l'index est disponible sur `GET /api/v1/index/status`.
-
-Pour enrichir uniquement le benchmark COCO avec les captions BLIP deja
-versionnees dans le projet :
-
-```powershell
-python scripts\backfill_benchmark_captions.py --api-base http://127.0.0.1:8002
-```
-
-Cet import sert aux tests. En production, les captions et tags doivent provenir
-d'un modele local approuve ou de metadonnees metier.
-
-Le VLM est optionnel et ne demarre jamais automatiquement :
-
-```powershell
-& 'c:\Users\choun\miniconda3\envs\env\python.exe' `
-  scripts\provision_embedding_model.py `
-  --model-id smolvlm-500m-instruct-gguf `
-  --accept-license
-
-# Dans .env : VLM_ENABLED=true
-docker compose --profile ml --profile vlm up -d --build
-```
-
-Le provisionnement recupere la revision figee de SmolVLM-500M Q8 et son
-projecteur, puis verifie leurs SHA-256. Les deux fichiers occupent environ
-546 Mo. Ils restent dans `models/smolvlm/`, hors de Git. Quand le VLM
-est active, l'API lui transmet en base64 tous les survivants RRF, par lots
-configurables. Le serveur rejette les images seulement proches qui ne
-satisfont pas directement la requete ; le nombre final reste variable. En cas
-d'indisponibilite, l'API applique le filtre textuel de secours et indique
-`diagnostics.vlm_rerank.mode=failed_open`.
-
-La requete et le frontend laissent le VLM desactive par defaut. Sur le Ryzen 5
-de developpement, un candidat prend environ 9 secondes et deux candidats 17 a
-18 secondes avec le profil 384 tokens. Qwen2.5-VL 3B reste une reference
-asynchrone, mais ses 150 secondes pour deux images excluent le parcours
-interactif CPU. Une seconde requete simultanee revient rapidement en mode
-`busy` avec le filtre textuel de secours.
-
-Dans la recherche texte, l'utilisateur peut afficher tous les resultats
-valides ou fixer un plafond de 10, 20 ou 50, et activer/desactiver le VLM. Le
-frontend affiche le mode reellement applique, le nombre de candidats verifies
-et la latence totale.
-
-## Confidentialite
-
-La production doit respecter les regles suivantes :
-
-- aucune image ni aucun prompt envoye vers un fournisseur externe ;
-- services de donnees non exposes publiquement ;
-- modeles charges uniquement depuis des fichiers locaux ;
-- telemetrie des bibliotheques desactivee ;
-- journaux sans contenu d'image ni donnees biometriques ;
-- sauvegardes chiffrees de PostgreSQL, Qdrant et du stockage objet.
-
-Verifier le registre :
-
-```powershell
-python scripts\verify_model_registry.py
-python scripts\provision_embedding_model.py --verify-only
-python scripts\verify_model_registry.py --strict
-```
-
-Le mode `--strict` est destine a la release et echoue tant que les roles
-obligatoires ne disposent pas d'un modele explicitement approuve. TinyCLIP
-reste un candidat jusqu'a validation de licence et benchmark produit.
 
 ## Documentation
 
-- [Architecture fonctionnelle et modeles](docs/architecture-fonctionnelle.md)
-- [Architecture produit](docs/product-search-architecture.md)
-- [Plan de mise en production](docs/production-local-first.md)
-- [Plan de recherche](docs/retrieval-production-plan.md)
-- [Evaluation du RAG multimodal](docs/evaluation-multimodal-rag.md)
-- [Benchmark des VLM locaux](docs/vlm-local-benchmark.md)
+- [Architecture du RAG multimodal](docs/architecture-rag-multimodal.md)
+- [Décisions d'architecture (ADR)](docs/adr/README.md)
+- [Exploitation : dates et lieux, backfill](docs/exploitation.md)
+- [Exploitation : stack, VLM, cloud, TLS](docs/exploitation.md)
+- [Gouvernance des données et modèles IA](docs/gouvernance-donnees-ia.md)
+- [Architecture complète avec exemples](docs/architecture-complete.md)
+- [Évaluation du RAG multimodal](docs/evaluation-multimodal-rag.md)
 - [Gestion des erreurs et incidents](docs/gestion-erreurs-incidents.md)
-- [Organisation des notebooks](notebooks/README.md)
-- [Couche ML](ml/README.md)
+- [Sélection des modèles (historique)](docs/model-selection-benchmark.md)
+- [Benchmark des VLM locaux](docs/vlm-local-benchmark.md)
+- [Couche ML](ml/README.md) · [Notebooks](notebooks/README.md)
+
+## Confidentialité
+
+- Aucune image ni aucun prompt n'est envoyé à un fournisseur externe, sauf
+  rôle cloud explicitement activé (`CLOUD_PROVIDERS_ALLOWED=true` + rôle).
+- Hôtes cloud en liste blanche ; un seul conteneur reçoit chaque clé.
+- Modèles chargés depuis des fichiers locaux épinglés (révision, SHA-256).
+- L'écran de connexion n'est qu'une session locale : la plateforme doit rester
+  liée à `127.0.0.1` tant qu'une authentification serveur n'existe pas.
+
+Signaler une vulnérabilité : [SECURITY.md](SECURITY.md).
 
 ## Licence
 
-La licence du projet doit encore etre choisie. Les licences du code et des
-poids de chaque modele sont suivies separement dans
-`ml/model_registry.json`. Les poids InsightFace fournis publiquement ne sont
-pas approuves pour une production commerciale.
+La licence du code reste à choisir par les auteurs. Les licences des poids
+sont suivies dans `ml/model_registry.json` (EmbeddingGemma et Gemma 4 : Gemma
+Terms of Use ; InsightFace : non commercial, non approuvé).

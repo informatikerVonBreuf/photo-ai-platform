@@ -123,6 +123,28 @@ export default function PhotoModal({ isOpen, onClose, photo, onDelete }) {
             <span className="photoModalLabel">Description</span>
             <span className="photoModalValue">{displayValue(photo.description)}</span>
           </div>
+
+          {/* Enrichissement IA : affiché séparément, jamais mélangé aux saisies manuelles */}
+          {photo.aiCaption ? (
+            <div className="photoModalRow">
+              <span className="photoModalLabel" title="Générée automatiquement à l’import">
+                Description IA
+              </span>
+              <span className="photoModalValue">{photo.aiCaption}</span>
+            </div>
+          ) : null}
+          {photo.aiTags && photo.aiTags.length > 0 ? (
+            <div className="photoModalRow">
+              <span className="photoModalLabel" title="Générés automatiquement à l’import">
+                Tags IA
+              </span>
+              <div className="photoModalTags">
+                {photo.aiTags.map((tag) => (
+                  <span key={tag} className="photoModalTag photoModalTagAi">{tag}</span>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
 
         {/* Actions */}

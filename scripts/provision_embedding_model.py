@@ -9,7 +9,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY_PATH = ROOT / "ml" / "model_registry.json"
 DEFAULT_MODEL_ID = "tinyclip-vit-8m-text-3m-yfcc15m"
@@ -68,9 +67,9 @@ def provision(model: dict[str, Any]) -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)
         downloaded = Path(
             hf_hub_download(
-                repo_id=model["source"],
-                filename=destination.name,
-                revision=model["revision"],
+                repo_id=artifact.get("source", model["source"]),
+                filename=artifact.get("filename", destination.name),
+                revision=artifact.get("revision", model["revision"]),
             )
         )
         temporary = destination.with_suffix(destination.suffix + ".part")

@@ -1,0 +1,118 @@
+{
+ "coco": {
+  "en_caption": {
+   "best_on_calibration": {
+    "caption": 1.0,
+    "lexical": 0.0,
+    "calibration_ndcg": 0.8433
+   },
+   "production_on_calibration": 0.8358,
+   "test_production": 0.8283,
+   "test_best": 0.8316,
+   "bootstrap_best_vs_production": {
+    "delta": 0.0033,
+    "ci95_low": -0.0035,
+    "ci95_high": 0.0103
+   },
+   "test_queries": 600
+  },
+  "fr_caption": {
+   "best_on_calibration": {
+    "caption": 1.25,
+    "lexical": 0.0,
+    "calibration_ndcg": 0.8059
+   },
+   "production_on_calibration": 0.801,
+   "test_production": 0.8054,
+   "test_best": 0.8054,
+   "bootstrap_best_vs_production": {
+    "delta": 0.0,
+    "ci95_low": -0.0069,
+    "ci95_high": 0.0068
+   },
+   "test_queries": 600
+  },
+  "fr_short": {
+   "best_on_calibration": {
+    "caption": 1.0,
+    "lexical": 0.1,
+    "calibration_ndcg": 0.7369
+   },
+   "production_on_calibration": 0.7369,
+   "test_production": 0.7583,
+   "test_best": 0.7583,
+   "bootstrap_best_vs_production": {
+    "delta": 0.0,
+    "ci95_low": 0.0,
+    "ci95_high": 0.0
+   },
+   "test_queries": 600
+  }
+ },
+ "photobench": {
+  "en": {
+   "folds": [
+    {
+     "held_out_album": "1",
+     "chosen_caption_weight": 3.0
+    },
+    {
+     "held_out_album": "2",
+     "chosen_caption_weight": 0.75
+    },
+    {
+     "held_out_album": "3",
+     "chosen_caption_weight": 0.5
+    }
+   ],
+   "all_weights_mean": {
+    "0.5": 0.4476,
+    "0.75": 0.451,
+    "1.0": 0.4462,
+    "1.25": 0.4446,
+    "1.5": 0.4409,
+    "2.0": 0.4438,
+    "3.0": 0.4421
+   },
+   "held_out_default": 0.4462,
+   "held_out_chosen": 0.4356,
+   "bootstrap_chosen_vs_default": {
+    "delta": -0.0105,
+    "ci95_low": -0.0257,
+    "ci95_high": 0.0036
+   }
+  },
+  "fr": {
+   "folds": [
+    {
+     "held_out_album": "1",
+     "chosen_caption_weight": 0.5
+    },
+    {
+     "held_out_album": "2",
+     "chosen_caption_weight": 0.5
+    },
+    {
+     "held_out_album": "3",
+     "chosen_caption_weight": 0.5
+    }
+   ],
+   "all_weights_mean": {
+    "0.5": 0.4287,
+    "0.75": 0.4164,
+    "1.0": 0.4105,
+    "1.25": 0.405,
+    "1.5": 0.4029,
+    "2.0": 0.3941,
+    "3.0": 0.385
+   },
+   "held_out_default": 0.4105,
+   "held_out_chosen": 0.4287,
+   "bootstrap_chosen_vs_default": {
+    "delta": 0.0182,
+    "ci95_low": 0.0069,
+    "ci95_high": 0.0306
+   }
+  }
+ }
+}

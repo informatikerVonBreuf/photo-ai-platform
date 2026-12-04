@@ -1,0 +1,35 @@
+# Tooling configuration only: the backend and ML services keep their own
+# pinned requirements files for container builds.
+[project]
+name = "photo-ai-platform"
+version = "0.4.0"
+description = "Multipix: multimodal photo search and RAG (local-first, opt-in cloud)"
+requires-python = ">=3.12"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["notebooks", "frontend", "ml/evaluation/local"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = [
+  "E501",   # long strings/prompts are intentional; layout is reviewed by humans
+  "B008",   # FastAPI declares File()/Form() in argument defaults by design
+  "RUF001", "RUF002", "RUF003",  # French text legitimately uses typographic characters
+  "SIM117", # nested `with` blocks read better around async clients
+  "SIM105", # explicit try/except/pass keeps the "why" comment next to it
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Standalone scripts add the repository root to sys.path before importing it.
+"scripts/*" = ["E402"]
+"ml/experiments/*" = ["E402"]
+"backend/tests/*" = ["RUF012"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "backend", "ml"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests", "ml/tests"]
+addopts = "-q"

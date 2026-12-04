@@ -27,7 +27,7 @@ export default function WelcomeHeader({ pathname }) {
     },
     "/app/assistant": {
       /*title: "Assistant IA",
-      desc: "Bienvenue ! Pose une question (ex: “résume ce shooting”, “propose une sélection”).",*/
+      desc: "Bienvenue ! Pose une question (ex: "résume ce shooting", "propose une sélection").",*/
       badge: "Assistant",
     },    "/app/test-components": {
       title: "🧪 Test des Composants UI",

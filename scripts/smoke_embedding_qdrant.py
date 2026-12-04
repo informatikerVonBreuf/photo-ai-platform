@@ -15,7 +15,6 @@ if str(ROOT) not in sys.path:
 
 from backend.app.retrieval import LocalRetrievalClient
 
-
 PHOTO_ID = "018f9ee8-8e5d-7b3d-ae20-21d646f5f16a"
 
 

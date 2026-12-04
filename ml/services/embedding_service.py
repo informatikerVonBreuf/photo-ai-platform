@@ -23,7 +23,6 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
-
 RUNTIME_KIND = os.getenv("EMBEDDING_RUNTIME", "transformers_clip")
 MODEL_NAME = os.getenv(
     "EMBEDDING_MODEL_NAME",
@@ -213,10 +212,92 @@ class TransformersClipRuntime:
         return vector[0].detach().cpu().float().tolist()
 
 
+class TransformersSiglipRuntime(TransformersClipRuntime):
+    """SigLIP / SigLIP 2 dual encoder (multilingual text tower).
+
+    SigLIP is trained with text padded to a fixed length (64 tokens):
+    dynamic padding silently degrades text vectors, so it is forced here.
+    The tokenizer and image processor are loaded explicitly because some
+    checkpoints declare a legacy processor class.
+    """
+
+    def load(self) -> None:
+        if self.loaded:
+            return
+        with self._lock:
+            if self.loaded:
+                return
+            if not MODEL_PATH.is_dir():
+                raise FileNotFoundError(
+                    "Local SigLIP directory is missing. Set EMBEDDING_MODEL_PATH; "
+                    f"implicit downloads are disabled: {MODEL_PATH}"
+                )
+            import torch
+            import transformers
+            from transformers import AutoModel, SiglipImageProcessor
+
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+            path = str(MODEL_PATH.resolve())
+            # AutoTokenizer cannot resolve the siglip2 config in some
+            # transformers releases; the checkpoint ships a Gemma tokenizer.
+            tokenizer_class = getattr(
+                transformers, "GemmaTokenizerFast", None
+            ) or transformers.GemmaTokenizer
+            self._tokenizer = tokenizer_class.from_pretrained(path, local_files_only=True)
+            self._image_processor = SiglipImageProcessor.from_pretrained(
+                path, local_files_only=True
+            )
+            model = AutoModel.from_pretrained(path, local_files_only=True)
+            self._model = model.to(device).eval()
+            self._processor = self._tokenizer
+            self._torch = torch
+            self._device = device
+
+    def _max_tokens(self) -> int:
+        return int(getattr(self._model.config.text_config, "max_position_embeddings", 64))
+
+    def encode_text(self, text: str) -> list[float]:
+        self.load()
+        inputs = self._tokenizer(
+            [text],
+            return_tensors="pt",
+            padding="max_length",
+            truncation=True,
+            max_length=self._max_tokens(),
+        )
+        with self._torch.inference_mode():
+            output = self._model.get_text_features(input_ids=inputs["input_ids"].to(self._device))
+            vector = self._pooled_feature(output)
+            vector = vector / vector.norm(dim=-1, keepdim=True).clamp_min(1e-12)
+        return vector[0].detach().cpu().float().tolist()
+
+    def text_diagnostics(self, text: str) -> dict[str, Any]:
+        self.load()
+        token_ids = self._tokenizer(text, truncation=False)["input_ids"]
+        return {
+            "tokens_before_truncation": len(token_ids),
+            "model_max_tokens": self._max_tokens(),
+            "truncated": len(token_ids) > self._max_tokens(),
+        }
+
+    def encode_image(self, image: Image.Image) -> list[float]:
+        self.load()
+        inputs = self._image_processor(images=image.convert("RGB"), return_tensors="pt")
+        with self._torch.inference_mode():
+            output = self._model.get_image_features(
+                pixel_values=inputs["pixel_values"].to(self._device)
+            )
+            vector = self._pooled_feature(output)
+            vector = vector / vector.norm(dim=-1, keepdim=True).clamp_min(1e-12)
+        return vector[0].detach().cpu().float().tolist()
+
+
 if RUNTIME_KIND == "open_clip":
     runtime: OpenClipRuntime | TransformersClipRuntime = OpenClipRuntime()
 elif RUNTIME_KIND == "transformers_clip":
     runtime = TransformersClipRuntime()
+elif RUNTIME_KIND == "transformers_siglip":
+    runtime = TransformersSiglipRuntime()
 else:
     raise RuntimeError(f"Unsupported EMBEDDING_RUNTIME: {RUNTIME_KIND}")
 

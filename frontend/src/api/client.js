@@ -1,12 +1,19 @@
 // src/api/client.js
-import { MOCK_CLUSTER_RESULT, MOCK_SHOOTINGS } from "./mockData";
-
-const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
-const USE_MOCK = (import.meta.env.VITE_USE_MOCK || "false") === "true";
+const ENV = import.meta.env || {};
+const API_BASE = (ENV.VITE_API_BASE || "").replace(/\/$/, "");
 
 function apiMediaUrl(value) {
   if (!value || /^(https?:|blob:|data:)/i.test(value)) return value;
   return `${API_BASE}${value.startsWith("/") ? value : `/${value}`}`;
+}
+
+/**
+ * AI captions are stored bilingual as "français / english"; the UI shows the
+ * French part. Returns "" when the photo has not been enriched.
+ */
+export function aiCaptionFr(photo) {
+  const value = String(photo?.ai_caption || "").trim();
+  return value.split(" / ")[0].trim();
 }
 
 function normalizePhotos(payload) {
@@ -15,6 +22,8 @@ function normalizePhotos(payload) {
     results: (payload?.results || []).map((photo) => ({
       ...photo,
       url: apiMediaUrl(photo.url),
+      aiCaption: aiCaptionFr(photo),
+      aiTags: photo.ai_tags || [],
     })),
     images: (payload?.images || []).map((photo) => ({
       ...photo,
@@ -38,6 +47,9 @@ function normalizePhoto(photo) {
     library: photo.library_name,
     shooting: photo.shooting_name,
     description: photo.caption,
+    aiCaption: aiCaptionFr(photo),
+    aiTags: photo.ai_tags || [],
+    enrichmentStatus: photo.enrichment_status || null,
   };
 }
 
@@ -161,8 +173,6 @@ export async function searchImages({
     imageFiles.forEach((file) => formData.append("images", file));
   }
 
-  if (USE_MOCK) return { results: [] };
-
   const response = await request("/api/v1/search", {
     method: "POST",
     body: formData,
@@ -178,11 +188,6 @@ export async function uploadImages(files, { libraryId } = {}) {
     formData.append("library_id", libraryId);
   }
 
-  if (USE_MOCK) {
-    console.log("uploadImages payload prêt :", files, { libraryId });
-    return { images: [] };
-  }
-
   const response = await request("/api/v1/photos/upload", {
     method: "POST",
     body: formData,
@@ -195,14 +200,10 @@ export async function uploadImages(files, { libraryId } = {}) {
  * LIBRARIES / PHOTOS / INDEXING
  * ========================================================= */
 export async function listLibraries() {
-  if (USE_MOCK) return { libraries: [] };
   return await request("/api/v1/libraries", { method: "GET", timeoutMs: 30000 });
 }
 
 export async function createLibrary(payload) {
-  if (USE_MOCK) {
-    return { id: `mock_library_${Date.now()}`, ...payload, status: "READY" };
-  }
   return await request("/api/v1/libraries", {
     method: "POST",
     body: payload,
@@ -211,7 +212,6 @@ export async function createLibrary(payload) {
 }
 
 export async function deleteLibrary(libraryId) {
-  if (USE_MOCK) return { ok: true };
   return await request(`/api/v1/libraries/${encodeURIComponent(libraryId)}`, {
     method: "DELETE",
     timeoutMs: 30000,
@@ -219,9 +219,6 @@ export async function deleteLibrary(libraryId) {
 }
 
 export async function assignPhotosToLibrary(photoIds, libraryId) {
-  if (USE_MOCK) {
-    return { photos: [], count: photoIds.length, job_ids: [] };
-  }
   return await request("/api/v1/photos/assign", {
     method: "POST",
     body: {
@@ -233,7 +230,6 @@ export async function assignPhotosToLibrary(photoIds, libraryId) {
 }
 
 export async function deletePhoto(photoId) {
-  if (USE_MOCK) return { deleted: 1, files_deleted: 0 };
   return await request(`/api/v1/photos/${encodeURIComponent(photoId)}`, {
     method: "DELETE",
     timeoutMs: 60000,
@@ -241,7 +237,6 @@ export async function deletePhoto(photoId) {
 }
 
 export async function clearLibraryPhotos(libraryId) {
-  if (USE_MOCK) return { deleted: 0, files_deleted: 0 };
   return await request(
     `/api/v1/libraries/${encodeURIComponent(libraryId)}/photos`,
     {
@@ -252,7 +247,6 @@ export async function clearLibraryPhotos(libraryId) {
 }
 
 export async function clearUnassignedPhotos() {
-  if (USE_MOCK) return { deleted: 0, files_deleted: 0 };
   return await request("/api/v1/photos/unassigned", {
     method: "DELETE",
     timeoutMs: 60000,
@@ -266,7 +260,6 @@ export async function listPhotos({
   limit = 500,
   offset = 0,
 } = {}) {
-  if (USE_MOCK) return { photos: [], count: 0, limit, offset };
   const params = new URLSearchParams({
     limit: String(limit),
     offset: String(offset),
@@ -285,35 +278,103 @@ export async function listPhotos({
 }
 
 export async function getIndexStatus() {
-  if (USE_MOCK) {
-    return {
-      counts: { TOTAL: 0 },
-      indexer_enabled: false,
-      searchable: 0,
-      pending: 0,
-      failed: 0,
-    };
-  }
   return await request("/api/v1/index/status", {
     method: "GET",
     timeoutMs: 30000,
   });
 }
 
-export async function askAssistant(message) {
-  const formData = new FormData();
-  formData.append("message", message);
-
-  if (USE_MOCK) {
-    console.log("askAssistant payload prêt :", message);
-    return { reply: "Réponse factice de l'assistant (stub)." };
-  }
-
-  return await request("/assistant", {
+export async function filterPhotos(filters) {
+  const response = await request("/api/v1/photos/filter", {
     method: "POST",
-    body: formData,
-    timeoutMs: 60000,
+    body: filters,
+    timeoutMs: 30000,
   });
+  return {
+    ...response,
+    photos: (response?.photos || []).map(normalizePhoto),
+  };
+}
+
+export async function askAssistant(message, mode = "techniques", history = []) {
+  return await request("/api/v1/assistant", {
+    method: "POST",
+    body: { message, mode, history },
+    timeoutMs: 300000,
+  });
+}
+
+/**
+ * Grounded question answering over the photo library (multimodal RAG).
+ * Citations point to retrieved photos only; found=false means abstention.
+ */
+export async function askPhotos(question, { libraryId, maxPhotos } = {}) {
+  const body = { question };
+  if (libraryId) body.library_id = libraryId;
+  if (maxPhotos) body.max_photos = maxPhotos;
+  const response = await request("/api/v1/ask", {
+    method: "POST",
+    body,
+    timeoutMs: 300000,
+  });
+  return {
+    ...response,
+    citations: (response?.citations || []).map((citation) => ({
+      ...citation,
+      url: apiMediaUrl(citation.url),
+    })),
+  };
+}
+
+const EVENT_SEPARATOR = "\n\n";
+
+function withMediaUrls(items) {
+  return (items || []).map((item) => ({ ...item, url: apiMediaUrl(item.url) }));
+}
+
+/**
+ * Two-speed ask (Server-Sent Events): `onRetrieval` receives the evidence
+ * photos as soon as they are found (~1 s), the promise resolves with the
+ * written answer (~30 s with a local model on CPU).
+ */
+export async function askPhotosStream(question, { libraryId, maxPhotos, onRetrieval } = {}) {
+  const body = { question };
+  if (libraryId) body.library_id = libraryId;
+  if (maxPhotos) body.max_photos = maxPhotos;
+  const response = await fetch(`${API_BASE}/api/v1/ask/stream`, {
+    method: "POST",
+    headers: { ...authHeaders(), "Content-Type": "application/json", Accept: "text/event-stream" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok || !response.body) {
+    throw new Error(`Assistant indisponible (HTTP ${response.status})`);
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let answer = null;
+  for (;;) {
+    const { value, done } = await reader.read();
+    buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+    let boundary = buffer.indexOf(EVENT_SEPARATOR);
+    while (boundary !== -1) {
+      const block = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary + 2);
+      const event = /^event: (.*)$/m.exec(block)?.[1];
+      const data = JSON.parse(/^data: (.*)$/m.exec(block)?.[1] || "{}");
+      if (event === "retrieval") {
+        onRetrieval?.({ ...data, photos: withMediaUrls(data.photos) });
+      } else if (event === "answer") {
+        answer = { ...data, citations: withMediaUrls(data.citations) };
+      } else if (event === "error") {
+        throw new Error(typeof data.detail === "string" ? data.detail : "Assistant indisponible");
+      }
+      boundary = buffer.indexOf(EVENT_SEPARATOR);
+    }
+    if (done) break;
+  }
+  if (!answer) throw new Error("Réponse incomplète de l'assistant");
+  return answer;
 }
 
 /** =========================================================
@@ -326,11 +387,6 @@ export async function submitRatingComment({ featureName, rating, comment }) {
     comment,
   };
 
-  if (USE_MOCK) {
-    console.log("submitRatingComment mock", payload);
-    return { ok: true };
-  }
-
   return await request("/ratings", {
     method: "POST",
     body: payload,
@@ -342,31 +398,29 @@ export async function submitRatingComment({ featureName, rating, comment }) {
  * SHOOTINGS
  * ========================================================= */
 export async function listShootings() {
-  if (USE_MOCK) return { shootings: MOCK_SHOOTINGS };
   return await request("/api/v1/shootings", { method: "GET", timeoutMs: 30000 });
 }
 
-/** (Optionnel utile plus tard) */
 export async function createShooting(payload) {
-  if (USE_MOCK) {
-    return { id: `mock_${Date.now()}`, ...payload, status: "UPLOADING" };
-  }
   return await request("/api/v1/shootings", { method: "POST", body: payload, timeoutMs: 30000 });
 }
 
 export async function deleteShooting(shootingId) {
-  if (USE_MOCK) return { ok: true };
   return await request(`/api/v1/shootings/${shootingId}`, { method: "DELETE", timeoutMs: 30000 });
+}
+
+export async function assignPhotosToShooting(photoIds, shootingId) {
+  return await request(`/api/v1/shootings/${encodeURIComponent(shootingId)}/photos`, {
+    method: "POST",
+    body: { photo_ids: photoIds },
+    timeoutMs: 60000,
+  });
 }
 
 /** =========================================================
  * CLUSTERING
  * ========================================================= */
 export async function runClustering(shootingId, params = {}) {
-  if (USE_MOCK) {
-    return { job_id: `mock_job_${shootingId}_${Date.now()}` };
-  }
-
   return await request(`/shootings/${shootingId}/cluster/run`, {
     method: "POST",
     body: params,
@@ -375,18 +429,10 @@ export async function runClustering(shootingId, params = {}) {
 }
 
 export async function getJob(jobId) {
-  if (USE_MOCK) {
-    return { status: "DONE", progress: 1.0, message: "Clustering terminé (mock)" };
-  }
-
   return await request(`/api/v1/jobs/${jobId}`, { method: "GET", timeoutMs: 30000 });
 }
 
 export async function getClusterResult(shootingId) {
-  if (USE_MOCK) {
-    return { ...MOCK_CLUSTER_RESULT, shooting_id: shootingId };
-  }
-
   return await request(`/shootings/${shootingId}/cluster/result`, {
     method: "GET",
     timeoutMs: 60000,
@@ -394,11 +440,6 @@ export async function getClusterResult(shootingId) {
 }
 
 export async function updateCluster(shootingId, clusterId, payload) {
-  if (USE_MOCK) {
-    console.log("updateCluster mock", { shootingId, clusterId, payload });
-    return { ok: true };
-  }
-
   return await request(`/shootings/${shootingId}/cluster/${clusterId}`, {
     method: "PATCH",
     body: payload,
@@ -408,11 +449,6 @@ export async function updateCluster(shootingId, clusterId, payload) {
 
 /** Exports (JSON/CSV/ZIP etc.) */
 export async function exportClusters(shootingId, format = "json", clusterId = null) {
-  if (USE_MOCK) {
-    const data = { ...MOCK_CLUSTER_RESULT, shooting_id: shootingId };
-    return new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  }
-
   const path =
     clusterId == null
       ? `/shootings/${shootingId}/cluster/export?format=${format}`

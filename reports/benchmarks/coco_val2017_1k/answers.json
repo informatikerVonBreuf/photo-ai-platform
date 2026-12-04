@@ -1,0 +1,2095 @@
+{
+ "fusion": "img:siglip2+cap:gemini:embeddinggemma+bm25:gemini@0.1",
+ "source": "gemini",
+ "cards": 8,
+ "models": [
+  {
+   "model": "ollama:gemma4:e2b",
+   "summary": {
+    "questions": 33,
+    "answerable": 24,
+    "unanswerable": 9,
+    "retrieval_hit_rate": 0.8333,
+    "citation_hit_rate": 0.7083,
+    "citation_hit_when_retrieved": 0.85,
+    "found_rate_answerable": 0.9583,
+    "abstention_accuracy": 0.8889,
+    "hallucinated_found_rate": 0.1111,
+    "invalid_citation_rate": 0.0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 30416.2,
+    "latency_p95_ms": 38234.3,
+    "mean_output_tokens": 107.2
+   },
+   "rows": [
+    {
+     "id": "ans:197658",
+     "kind": "answerable",
+     "question": "Est-ce que j'ai une image de homme attrape balle baseball ?",
+     "expected": "197658",
+     "in_cards": false,
+     "found": true,
+     "cited": [
+      "474344",
+      "239773",
+      "464089",
+      "356094"
+     ],
+     "invalid": [],
+     "answer": "Oui, il y a des images montrant des hommes jouant au baseball ou tenant des batte. [P1] montre un homme tenant une batte de baseball dans un parc, et [P8] montre un joueur de baseball tenant une batte. [P2] montre un joueur de baseball tenant une batte et une balle, et [P6] montre un jeune joueur de baseball tenant une batte.",
+     "error": null,
+     "latency_ms": 42489.0,
+     "usage": {
+      "input_tokens": 1437,
+      "output_tokens": 115
+     }
+    },
+    {
+     "id": "ans:563470",
+     "kind": "answerable",
+     "question": "As-tu une photo avec personne penchée sur batte ?",
+     "expected": "563470",
+     "in_cards": false,
+     "found": true,
+     "cited": [
+      "284743",
+      "485480",
+      "123213",
+      "474344",
+      "356094",
+      "302107",
+      "248752",
+      "427256"
+     ],
+     "invalid": [],
+     "answer": "Oui, il existe des photos montrant des personnes avec des batte. Par exemple, [P1] montre une personne tenant une batte de baseball dans un cadre intérieur sombre, et [P2], [P3], [P6], [P7], et [P8] montrent des batteurs de baseball avec des batte dans différents contextes. Aucune photo ne montre explicitement une personne penchée sur une batte, mais plusieurs photos impliquent des personnes avec des batte.",
+     "error": null,
+     "latency_ms": 36537.7,
+     "usage": {
+      "input_tokens": 1371,
+      "output_tokens": 148
+     }
+    },
+    {
+     "id": "ans:94157",
+     "kind": "answerable",
+     "question": "As-tu une photo avec tour horloge gratte-ciel ?",
+     "expected": "94157",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "94157",
+      "173057",
+      "308531"
+     ],
+     "invalid": [],
+     "answer": "Oui, il existe des photos montrant des tours horloges et des gratte-ciel. [P3] montre une tour d'horloge gothique avec un gratte-ciel moderne en arrière-plan. [P5] présente une tour d'horloge en métal à côté d'un bâtiment à plusieurs étages. [P8] montre également une tour horloge rose derrière un feuillage vert luxuriant et des palmes.",
+     "error": null,
+     "latency_ms": 33599.4,
+     "usage": {
+      "input_tokens": 1322,
+      "output_tokens": 118
+     }
+    },
+    {
+     "id": "ans:244750",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit dégustation vin ordinateur.",
+     "expected": "244750",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "244750",
+      "180751",
+      "9400",
+      "213035"
+     ],
+     "invalid": [],
+     "answer": "La photo P1 montre un homme assis derrière un ordinateur portable avec trois verres de vin rouge, suggérant une dégustation de vin. D'autres photos montrent des contextes de travail ou de socialisation avec des ordinateurs et du vin, comme P4 qui montre des personnes travaillant avec des ordinateurs et des verres, ou P5 qui montre des personnes avec un verre de vin. La photo P3 montre un homme versant du vin dans un verre dans un cadre de domaine viticole.",
+     "error": null,
+     "latency_ms": 35280.6,
+     "usage": {
+      "input_tokens": 1331,
+      "output_tokens": 134
+     }
+    },
+    {
+     "id": "ans:400573",
+     "kind": "answerable",
+     "question": "As-tu une photo avec homme lunettes mangeant donut ?",
+     "expected": "400573",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "400573",
+      "426795",
+      "326462",
+      "224337"
+     ],
+     "invalid": [],
+     "answer": "Oui, il existe des photos montrant des hommes mangeant des produits de boulangerie ou des donuts. [P1] montre une personne mangeant un beignet au chocolat glacé en extérieur, et [P2] montre une personne mangeant un pain circulaire doré à l'intérieur. [P3] montre un beignet glacé rose, et [P6] montre un homme mangeant un morceau de pain à l'intérieur.",
+     "error": null,
+     "latency_ms": 32808.2,
+     "usage": {
+      "input_tokens": 1279,
+      "output_tokens": 121
+     }
+    },
+    {
+     "id": "ans:23937",
+     "kind": "answerable",
+     "question": "Est-ce que j'ai une image de animal blanc près d'un arbre ?",
+     "expected": "23937",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "23937",
+      "534394",
+      "125211"
+     ],
+     "invalid": [],
+     "answer": "Oui, il y a des images d'animaux blancs près d'arbres. [P1] montre un veau marron clair et blanc avec un grand tronc d'arbre, [P3] montre un troupeau de moutons blancs marchant à côté d'un arbre vert, et [P8] montre un zèbre avec des arbres lointains.",
+     "error": null,
+     "latency_ms": 30890.5,
+     "usage": {
+      "input_tokens": 1366,
+      "output_tokens": 102
+     }
+    },
+    {
+     "id": "ans:39480",
+     "kind": "answerable",
+     "question": "As-tu une photo avec femme raquette de tennis ?",
+     "expected": "39480",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "161861",
+      "403122",
+      "463174",
+      "39480",
+      "65736",
+      "261535",
+      "199310",
+      "32081"
+     ],
+     "invalid": [],
+     "answer": "Oui, plusieurs photos montrent des femmes joueuses de tennis avec des raquettes. [P1] montre une joueuse tenant une raquette de tennis sur un court en gazon, [P2] montre une joueuse blonde tenant une raquette et une balle, et [P3] montre une joueuse frappant une balle avec une raquette. [P8] montre une joueuse servant sur un court en gazon avec une raquette.",
+     "error": null,
+     "latency_ms": 34006.6,
+     "usage": {
+      "input_tokens": 1295,
+      "output_tokens": 137
+     }
+    },
+    {
+     "id": "ans:492110",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit homme regardant ordinateur portable.",
+     "expected": "492110",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "492110",
+      "35279",
+      "451155",
+      "111609",
+      "345252",
+      "525247",
+      "244750",
+      "59598"
+     ],
+     "invalid": [],
+     "answer": "Plusieurs photos montrent des hommes regardant des ordinateurs portables. [P1] montre un homme travaillant sur un ordinateur portable dans un café ou un restaurant, [P2] montre un homme entouré d'objets personnels incluant un ordinateur portable, et [P3] montre une personne éclairée par l'écran d'un ordinateur portable ouvert. [P4] montre un homme dormant près d'un ordinateur portable, et [P5] montre une personne tapant sur un clavier tout en regardant un écran d'ordinateur. [P6] montre un chat regardant l'écran d'un ordinateur portable, et [P7] montre un homme assis derrière un ordinateur portable. [P8] montre un ordinateur portable avec des objets posés à côté.",
+     "error": null,
+     "latency_ms": 40779.2,
+     "usage": {
+      "input_tokens": 1384,
+      "output_tokens": 208
+     }
+    },
+    {
+     "id": "ans:327890",
+     "kind": "answerable",
+     "question": "As-tu une photo avec bancs parc ouvert ?",
+     "expected": "327890",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "506454",
+      "237984",
+      "310072",
+      "327890",
+      "395575",
+      "553669",
+      "30828",
+      "130826"
+     ],
+     "invalid": [],
+     "answer": "Oui, plusieurs photos montrent des bancs dans des parcs. Par exemple, [P1] montre un banc en bois dans un parc public, [P2] montre un banc en pierre dans un parc, [P3] montre un banc en métal dans un parc, [P4] montre trois bancs en bois dans un parc, [P5] montre un banc en bois dans un parc, [P6] montre une personne assise sur un banc de parc en bois, [P7] montre une personne dormant sur un banc en bois, et [P8] montre un couple assis sur un banc en bois dans un parc.",
+     "error": null,
+     "latency_ms": 35986.6,
+     "usage": {
+      "input_tokens": 1333,
+      "output_tokens": 178
+     }
+    },
+    {
+     "id": "ans:57027",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit elephant adulte bebe.",
+     "expected": "57027",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "346905",
+      "57027",
+      "259625",
+      "133631",
+      "267169"
+     ],
+     "invalid": [],
+     "answer": "Plusieurs photos montrent des éléphants adultes et des bébés éléphants. [P1] montre deux grands éléphants adultes et un petit éléphant bébé debout en rang à l'extérieur. [P2] montre un petit éléphanteau marchant sous le ventre d'un éléphant adulte plus grand. [P6] montre un éléphanteau qui boit du lait en extérieur. [P3] et [P5] montrent des éléphants adultes avec des défenses dans des environnements de zoo.",
+     "error": null,
+     "latency_ms": 32154.2,
+     "usage": {
+      "input_tokens": 1343,
+      "output_tokens": 147
+     }
+    },
+    {
+     "id": "ans:227765",
+     "kind": "answerable",
+     "question": "Retrouve la photo : cuillère dans casserole soupe.",
+     "expected": "227765",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "227765",
+      "196009",
+      "567898"
+     ],
+     "invalid": [],
+     "answer": "La photo [P1] montre une grande casserole en acier inoxydable remplie de soupe de légumes orange avec une cuillère en bois posée sur une cuisinière dans une cuisine. [P3] montre également une cuillère posée à côté de carottes orange sur un comptoir de cuisine. [P7] présente une soupe brune épaisse dans un récipient, mais aucune photo ne correspond exactement à la description \"cuillère dans casserole soupe\" de manière unique.",
+     "error": null,
+     "latency_ms": 29186.3,
+     "usage": {
+      "input_tokens": 1366,
+      "output_tokens": 121
+     }
+    },
+    {
+     "id": "ans:357737",
+     "kind": "answerable",
+     "question": "Est-ce que j'ai une image de homme parking vélo moto ?",
+     "expected": "357737",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "357737",
+      "13177",
+      "276284",
+      "102411"
+     ],
+     "invalid": [],
+     "answer": "Oui, il y a des images montrant des hommes avec des motos et des vélos dans des contextes de stationnement ou extérieurs. [P1] montre un homme à côté d'une moto chargée d'un vélo, et [P2] montre un homme réparant une roue de moto entouré de motos et de vélos garés. [P4] montre une moto dans un parking, et [P5] montre deux personnes avec des casques conduisant une moto garée sur un parking.",
+     "error": null,
+     "latency_ms": 31083.1,
+     "usage": {
+      "input_tokens": 1325,
+      "output_tokens": 138
+     }
+    },
+    {
+     "id": "ans:30213",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit cuisine avec îlot central.",
+     "expected": "30213",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "519569",
+      "458768",
+      "481386",
+      "97022"
+     ],
+     "invalid": [],
+     "answer": "Plusieurs photos montrent des cuisines avec un îlot central. [P1] présente une cuisine moderne avec un îlot en bois, et [P4] montre une femme accoudée à un îlot de cuisine dans une cuisine en bois rustique. [P2] montre une cuisine et un salon ouverts avec un îlot en marbre. [P8] décrit une cuisine intérieure avec des armoires en bois et des comptoirs sombres, mais ne mentionne pas explicitement un îlot central.",
+     "error": null,
+     "latency_ms": 32298.4,
+     "usage": {
+      "input_tokens": 1452,
+      "output_tokens": 135
+     }
+    },
+    {
+     "id": "ans:538458",
+     "kind": "answerable",
+     "question": "As-tu une photo avec gens skateboard rue ?",
+     "expected": "538458",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "538458",
+      "361506",
+      "71877",
+      "394510"
+     ],
+     "invalid": [],
+     "answer": "Oui, il existe plusieurs photos montrant des personnes faisant du skateboard dans des environnements urbains ou extérieurs. [P1] montre un skateur réalisant une figure aérienne au-dessus d'une place en béton en milieu urbain, et [P3] montre une personne faisant une figure de skateboard en plein vol sur une rue la nuit. [P4] et [P8] montrent également des personnes faisant du skateboard dans des rues urbaines et sur des trottoirs en béton.",
+     "error": null,
+     "latency_ms": 30416.2,
+     "usage": {
+      "input_tokens": 1305,
+      "output_tokens": 133
+     }
+    },
+    {
+     "id": "ans:309173",
+     "kind": "answerable",
+     "question": "Retrouve la photo : panneau stop ville.",
+     "expected": "309173",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "15440",
+      "192716",
+      "309173",
+      "484029"
+     ],
+     "invalid": [],
+     "answer": "Plusieurs photos correspondent à la description d'un panneau stop en ville. [P1] montre un panneau stop octogonal rouge sur un poteau métallique dans une rue urbaine au coucher du soleil. [P3] présente un panneau stop octogonal rouge avec du texte blanc et des graffitis fixé à un poteau en bois. [P4] est un plan rapproché d'un panneau d'arrêt octogonal rouge et blanc monté sur un poteau sombre devant un bâtiment. [P8] montre un panneau d'arrêt octogonal rouge avec un panneau toutes directions en dessous sur une route urbaine.",
+     "error": null,
+     "latency_ms": 33747.8,
+     "usage": {
+      "input_tokens": 1350,
+      "output_tokens": 157
+     }
+    },
+    {
+     "id": "ans:132329",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit bouteilles liquide réfrigérateur.",
+     "expected": "132329",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "132329",
+      "7574",
+      "24243"
+     ],
+     "invalid": [],
+     "answer": "La photo P1 montre quatre bouteilles de boissons sur l'étagère supérieure de l'intérieur d'un réfrigérateur blanc. La photo P4 montre un réfrigérateur en acier inoxydable dans une cuisine avec des bouteilles et d'autres récipients. La photo P5 montre une femme à l'intérieur d'un réfrigérateur blanc, mais ne montre pas spécifiquement des bouteilles liquides réfrigérées.",
+     "error": null,
+     "latency_ms": 29704.4,
+     "usage": {
+      "input_tokens": 1276,
+      "output_tokens": 111
+     }
+    },
+    {
+     "id": "ans:19221",
+     "kind": "answerable",
+     "question": "As-tu une photo avec brocoli cru ?",
+     "expected": "19221",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "19221",
+      "157390"
+     ],
+     "invalid": [],
+     "answer": "Oui, il existe des photos montrant du brocoli cru. [P1] montre une main tenant un morceau de brocoli vert cru avec un escargot brun dessus. [P6] montre des fleurons de brocoli vert avec des carottes orange dans une passoire. [P1] et [P6] confirment la présence de brocoli cru dans les images fournies.",
+     "error": null,
+     "latency_ms": 26297.2,
+     "usage": {
+      "input_tokens": 1349,
+      "output_tokens": 103
+     }
+    },
+    {
+     "id": "ans:51938",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit skieur poutre metal.",
+     "expected": "51938",
+     "in_cards": true,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "aucune photo ne correspond à la description de 'skieur poutre metal'.",
+     "error": null,
+     "latency_ms": 17977.2,
+     "usage": {
+      "input_tokens": 1357,
+      "output_tokens": 36
+     }
+    },
+    {
+     "id": "ans:272136",
+     "kind": "answerable",
+     "question": "Retrouve la photo : avion militaire hangar.",
+     "expected": "272136",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "139871",
+      "502599",
+      "459467",
+      "478862"
+     ],
+     "invalid": [],
+     "answer": "Aucune photo ne correspond exactement à la description \"avion militaire hangar\". Cependant, plusieurs photos montrent des avions militaires et des environnements liés à l'aviation. [P1] montre un avion militaire sur un tarmac extérieur, et [P3] montre des avions suspendus dans un musée. [P6] montre un avion sur une piste en asphalte sous un ciel nuageux, et [P5] montre un avion bombardier sur un tarmac extérieur.",
+     "error": null,
+     "latency_ms": 27870.0,
+     "usage": {
+      "input_tokens": 1306,
+      "output_tokens": 125
+     }
+    },
+    {
+     "id": "ans:256195",
+     "kind": "answerable",
+     "question": "As-tu une photo avec train sur les voies ?",
+     "expected": "256195",
+     "in_cards": false,
+     "found": true,
+     "cited": [
+      "539445",
+      "578967",
+      "440508",
+      "479030",
+      "90155",
+      "546659",
+      "364587",
+      "416269"
+     ],
+     "invalid": [],
+     "answer": "Oui, plusieurs photos montrent des trains sur des voies ferrées. Par exemple, une photo montre un train électrique arrêté sur une voie ferrée [P1], un train Intercity circulant sur des voies ferrées [P2], un train de marchandises serpentant le long de voies ferrées [P3], un train électrique circulant sur des voies ferrées le long d'une autoroute [P4], un train de marchandises circulant sur une voie ferrée [P5], une locomotive à vapeur circulant sur des voies ferrées [P6], une locomotive électrique circulant sur des voies ferrées [P7], et une locomotive diesel tirant un train de passagers le long d'un quai [P8].",
+     "error": null,
+     "latency_ms": 35477.2,
+     "usage": {
+      "input_tokens": 1146,
+      "output_tokens": 196
+     }
+    },
+    {
+     "id": "ans:36844",
+     "kind": "answerable",
+     "question": "As-tu une photo avec salon spacieux parquet ?",
+     "expected": "36844",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "290771",
+      "36844",
+      "488075",
+      "458768"
+     ],
+     "invalid": [],
+     "answer": "Plusieurs photos montrent des salons avec des parquets. Par exemple, [P1] décrit un salon avec un sol en bois, et [P4] montre un salon avec un plancher en bois. De plus, [P7] montre un salon avec un sol en bois, et [P8] mentionne un parquet dans un espace ouvert combinant cuisine et salon.",
+     "error": null,
+     "latency_ms": 27725.5,
+     "usage": {
+      "input_tokens": 1470,
+      "output_tokens": 107
+     }
+    },
+    {
+     "id": "ans:148783",
+     "kind": "answerable",
+     "question": "As-tu une photo avec zèbre branches ?",
+     "expected": "148783",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "148783",
+      "447313",
+      "11760"
+     ],
+     "invalid": [],
+     "answer": "Oui, il y a plusieurs photos de zèbres. [P1] montre deux zèbres se nourrissant près d'un tas de branches, et [P3] montre trois zèbres mangeant du foin dans une forêt. [P8] montre également trois zèbres de Grévy avec des oreilles brunes dans un environnement extérieur.",
+     "error": null,
+     "latency_ms": 25433.0,
+     "usage": {
+      "input_tokens": 1305,
+      "output_tokens": 95
+     }
+    },
+    {
+     "id": "ans:53909",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit personne telephone portable.",
+     "expected": "53909",
+     "in_cards": false,
+     "found": true,
+     "cited": [
+      "388927",
+      "259597",
+      "497344",
+      "120420",
+      "300039",
+      "388903",
+      "229216",
+      "151000"
+     ],
+     "invalid": [],
+     "answer": "Plusieurs photos montrent des personnes utilisant des téléphones portables. Par exemple, [P1] montre une personne tenant un téléphone mobile, [P2] montre un garçon tenant un téléphone mobile, [P3] montre un bébé tenant un téléphone, [P4] montre une personne tenant un téléphone à clapet, [P5] montre une personne tenant un smartphone, [P6] montre une femme passant un appel téléphonique, [P7] montre deux femmes regardant un petit téléphone portable, [P8] montre une femme prenant une photo avec un téléphone portable.",
+     "error": null,
+     "latency_ms": 34050.9,
+     "usage": {
+      "input_tokens": 1335,
+      "output_tokens": 163
+     }
+    },
+    {
+     "id": "ans:336232",
+     "kind": "answerable",
+     "question": "Est-ce que j'ai une image de bus voitures moto circulation ?",
+     "expected": "336232",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "336232",
+      "142585",
+      "553776"
+     ],
+     "invalid": [],
+     "answer": "Oui, il existe des images montrant une circulation impliquant des voitures, des bus et des motos. [P1] montre une rue animée avec des voitures, un bus et une personne en moto. [P7] illustre une personne à moto à côté d'une voiture et d'un bus, avec des feux de circulation, et [P8] montre une moto sur une autoroute.",
+     "error": null,
+     "latency_ms": 27199.1,
+     "usage": {
+      "input_tokens": 1282,
+      "output_tokens": 110
+     }
+    },
+    {
+     "id": "neg:0",
+     "kind": "unanswerable",
+     "question": "As-tu une photo avec une pyramide d'Égypte ?",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "aucune photo ne correspond à votre demande.",
+     "error": null,
+     "latency_ms": 17237.7,
+     "usage": {
+      "input_tokens": 1380,
+      "output_tokens": 29
+     }
+    },
+    {
+     "id": "neg:2",
+     "kind": "unanswerable",
+     "question": "Retrouve la photo : une aurore boréale.",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "aucune photo ne correspond à la description d'une aurore boréale.",
+     "error": null,
+     "latency_ms": 16765.9,
+     "usage": {
+      "input_tokens": 1223,
+      "output_tokens": 33
+     }
+    },
+    {
+     "id": "neg:4",
+     "kind": "unanswerable",
+     "question": "As-tu une photo avec un kangourou ?",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "Aucune photo ne correspond à votre demande.",
+     "error": null,
+     "latency_ms": 18700.3,
+     "usage": {
+      "input_tokens": 1351,
+      "output_tokens": 30
+     }
+    },
+    {
+     "id": "neg:6",
+     "kind": "unanswerable",
+     "question": "Retrouve la photo : la tour Eiffel.",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "aucune photo ne correspond à la requête.",
+     "error": null,
+     "latency_ms": 17400.8,
+     "usage": {
+      "input_tokens": 1337,
+      "output_tokens": 24
+     }
+    },
+    {
+     "id": "neg:9",
+     "kind": "unanswerable",
+     "question": "Montre-moi la photo où on voit un manchot sur la glace.",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "aucune photo ne correspond à votre demande.",
+     "error": null,
+     "latency_ms": 15954.6,
+     "usage": {
+      "input_tokens": 1278,
+      "output_tokens": 24
+     }
+    },
+    {
+     "id": "neg:14",
+     "kind": "unanswerable",
+     "question": "Retrouve la photo : un tigre.",
+     "expected": null,
+     "in_cards": null,
+     "found": true,
+     "cited": [
+      "435299",
+      "176857",
+      "112798",
+      "519764",
+      "255965",
+      "533536",
+      "80666"
+     ],
+     "invalid": [],
+     "answer": "Plusieurs photos montrent des chats tigrés. [P1] décrit un chat tigré roux sur un lit, [P2] montre un petit chat tigré dans un bâtiment, [P3] décrit un chat tigré marron et noir dormant sur un bureau, [P4] présente un chat tigré duveteux dans une pièce, [P5] montre un chat tigré et blanc à l'extérieur, [P6] montre un chat tigré brun regardant une télévision, et [P8] montre un chat tricolore assis sur un banc extérieur.",
+     "error": null,
+     "latency_ms": 31099.5,
+     "usage": {
+      "input_tokens": 1262,
+      "output_tokens": 162
+     }
+    },
+    {
+     "id": "neg:16",
+     "kind": "unanswerable",
+     "question": "As-tu une photo avec une fusée au décollage ?",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "Aucune photo ne correspond à la description d'une fusée au décollage.",
+     "error": null,
+     "latency_ms": 16385.0,
+     "usage": {
+      "input_tokens": 1229,
+      "output_tokens": 33
+     }
+    },
+    {
+     "id": "neg:18",
+     "kind": "unanswerable",
+     "question": "Retrouve la photo : une partie d'échecs.",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "aucune photo ne correspond à la description \"une partie d'échecs\".",
+     "error": null,
+     "latency_ms": 16663.0,
+     "usage": {
+      "input_tokens": 1324,
+      "output_tokens": 33
+     }
+    },
+    {
+     "id": "neg:19",
+     "kind": "unanswerable",
+     "question": "Est-ce que j'ai une image de un concert de rock ?",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "aucune photo ne correspond à la description d'un concert de rock.",
+     "error": null,
+     "latency_ms": 17769.9,
+     "usage": {
+      "input_tokens": 1350,
+      "output_tokens": 30
+     }
+    }
+   ]
+  },
+  {
+   "model": "ollama:qwen3:1.7b",
+   "summary": {
+    "questions": 33,
+    "answerable": 24,
+    "unanswerable": 9,
+    "retrieval_hit_rate": 0.8333,
+    "citation_hit_rate": 0.5833,
+    "citation_hit_when_retrieved": 0.7,
+    "found_rate_answerable": 0.875,
+    "abstention_accuracy": 0.0,
+    "hallucinated_found_rate": 0.7778,
+    "invalid_citation_rate": 0.0,
+    "error_rate": 0.1515,
+    "latency_p50_ms": 49552.9,
+    "latency_p95_ms": 60346.4,
+    "mean_output_tokens": 129.2
+   },
+   "rows": [
+    {
+     "id": "ans:197658",
+     "kind": "answerable",
+     "question": "Est-ce que j'ai une image de homme attrape balle baseball ?",
+     "expected": "197658",
+     "in_cards": false,
+     "found": true,
+     "cited": [
+      "474344",
+      "464089",
+      "6471",
+      "356094"
+     ],
+     "invalid": [],
+     "answer": "Il y a [P1] qui montre un homme attrape balle baseball. [P6] décrit également un jeune joueur de baseball tenant une batte dans la zone de frappeur. [P7] présente un joueur de baseball en uniforme tenant une batte face au receveur et à l'arbitre. [P8] montre un joueur de baseball en position de frappe tenant une batte.",
+     "error": null,
+     "latency_ms": 60824.7,
+     "usage": {
+      "input_tokens": 1520,
+      "output_tokens": 123
+     }
+    },
+    {
+     "id": "ans:563470",
+     "kind": "answerable",
+     "question": "As-tu une photo avec personne penchée sur batte ?",
+     "expected": "563470",
+     "in_cards": false,
+     "found": true,
+     "cited": [
+      "284743",
+      "123213",
+      "302107",
+      "427256"
+     ],
+     "invalid": [],
+     "answer": "Il y a plusieurs photos avec une personne penchée sur batte. [P1] montre une personne tournant la batte dans un cadre intérieur sombre. [P3] décrit un batteur penché sur batte lors d'un match de nuit. [P6] présente un batteur en maillot noir et jaune penché sur batte sur un terrain vert. [P8] montre un batteur en uniforme blanc et bleu penché sur batte devant un public assis de nuit.",
+     "error": null,
+     "latency_ms": 49608.6,
+     "usage": {
+      "input_tokens": 1457,
+      "output_tokens": 151
+     }
+    },
+    {
+     "id": "ans:94157",
+     "kind": "answerable",
+     "question": "As-tu une photo avec tour horloge gratte-ciel ?",
+     "expected": "94157",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "94157",
+      "308531",
+      "565469",
+      "519522"
+     ],
+     "invalid": [],
+     "answer": "La photo [P3] présente un gratte-ciel moderne et une tour horloge gothique. La photo [P8] montre une tour horloge rose avec un ciel de jour. La photo [P2] décrit une tour horloge en brique avec un cadran lumineux. La photo [P4] illustre une tour horloge illuminée sur un ciel crépusculaire.",
+     "error": null,
+     "latency_ms": 48555.4,
+     "usage": {
+      "input_tokens": 1436,
+      "output_tokens": 124
+     }
+    },
+    {
+     "id": "ans:244750",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit dégustation vin ordinateur.",
+     "expected": "244750",
+     "in_cards": true,
+     "found": null,
+     "cited": [],
+     "invalid": [],
+     "answer": null,
+     "error": "HTTPStatusError: Server error '500 Internal Server Error' for url 'http://127.0.0.1:11434/api/chat'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+     "latency_ms": 78176.6,
+     "usage": {}
+    },
+    {
+     "id": "ans:400573",
+     "kind": "answerable",
+     "question": "As-tu une photo avec homme lunettes mangeant donut ?",
+     "expected": "400573",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "400573",
+      "224337",
+      "334309",
+      "326462"
+     ],
+     "invalid": [],
+     "answer": "La photo [P1] montre un homme portant des lunettes mangeant un beignet glacé. La photo [P6] présente également un homme aux cheveux bruns tenant un morceau de pain dans sa bouche. La photo [P4] décrit un homme en train de prendre une photo d'un sandwich en extérieur. La photo [P3] montre un homme tenu à un beignet glacé avec des vermicelles blancs.",
+     "error": null,
+     "latency_ms": 44574.3,
+     "usage": {
+      "input_tokens": 1388,
+      "output_tokens": 132
+     }
+    },
+    {
+     "id": "ans:23937",
+     "kind": "answerable",
+     "question": "Est-ce que j'ai une image de animal blanc près d'un arbre ?",
+     "expected": "23937",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "23937",
+      "505565",
+      "148783",
+      "329319"
+     ],
+     "invalid": [],
+     "answer": "Il y a [P1] un veau marron et blanc couché dans l'herbe près d'un arbre. [P2] une cigogne blanche près d'une haie. [P4] deux zèbres noirs et blancs sur un sol poussiéreux près d'un arbre. [P7] un chat blanc et tigré près d'une chaise en bois près d'un arbre.",
+     "error": null,
+     "latency_ms": 52303.5,
+     "usage": {
+      "input_tokens": 1474,
+      "output_tokens": 127
+     }
+    },
+    {
+     "id": "ans:39480",
+     "kind": "answerable",
+     "question": "As-tu une photo avec femme raquette de tennis ?",
+     "expected": "39480",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "161861",
+      "403122",
+      "463174",
+      "39480",
+      "261535"
+     ],
+     "invalid": [],
+     "answer": "Il y a plusieurs photos avec des femmes en train de jouer de tennis et de tenir des raquettes. [P1] décrit une joueuse de tennis tenant une raquette à deux mains sur un court en gazon. [P2] montre une femme de tennis tenant une raquette et une balle. [P3] présente une joueuse de tennis frappant une balle avec une raquette. [P4] montre une joueuse de tennis tenant une raquette et levant le poing en signe de célébration. [P6] décrit une femme pieds nus tenant une raquette de tennis.",
+     "error": null,
+     "latency_ms": 54952.4,
+     "usage": {
+      "input_tokens": 1359,
+      "output_tokens": 177
+     }
+    },
+    {
+     "id": "ans:492110",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit homme regardant ordinateur portable.",
+     "expected": "492110",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "492110",
+      "345252",
+      "59598"
+     ],
+     "invalid": [],
+     "answer": "La photo [P1] montre un homme regardant un ordinateur portable dans un restaurant ou un café. [P5] décrit également un homme assis à un bureau en train de taper sur un clavier tout en regardant un écran d'ordinateur. [P8] présente une scène où un ordinateur portable est ouvert sur une table, accompagné de divers objets et personnes visibles en arrière-plan.",
+     "error": null,
+     "latency_ms": 50827.8,
+     "usage": {
+      "input_tokens": 1508,
+      "output_tokens": 121
+     }
+    },
+    {
+     "id": "ans:327890",
+     "kind": "answerable",
+     "question": "As-tu une photo avec bancs parc ouvert ?",
+     "expected": "327890",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "506454",
+      "237984",
+      "310072",
+      "30828"
+     ],
+     "invalid": [],
+     "answer": "Il y a [P1] et [P2] qui décrivent des scènes avec des bancs parc ouverts. [P1] montre un banc en bois patiné et vide dans un parc public avec de l'herbe verte. [P2] présente un long banc en pierre avec une chaise métallique dans un parc avec des arbres et des plantes. [P3] mentionne un banc de parc en métal noir avec un chapeau posé, également dans un parc ouvert. [P7] décrit un banc de parc en bois avec une personne dormante et un sac de couchage, également dans un parc ouvert.",
+     "error": null,
+     "latency_ms": 51558.0,
+     "usage": {
+      "input_tokens": 1431,
+      "output_tokens": 177
+     }
+    },
+    {
+     "id": "ans:57027",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit elephant adulte bebe.",
+     "expected": "57027",
+     "in_cards": true,
+     "found": null,
+     "cited": [],
+     "invalid": [],
+     "answer": null,
+     "error": "ValueError: The answer model returned invalid JSON",
+     "latency_ms": 82845.2,
+     "usage": {}
+    },
+    {
+     "id": "ans:227765",
+     "kind": "answerable",
+     "question": "Retrouve la photo : cuillère dans casserole soupe.",
+     "expected": "227765",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "227765",
+      "528399",
+      "196009",
+      "84241"
+     ],
+     "invalid": [],
+     "answer": "La photo [P1] montre une casserole en acier inoxydable remplie de soupe de légumes et une cuillère en bois sur une cuisinière. [P6] présente un bol de soupe jaune sur une table en bois. [P3] décrit une cuillère en argent sur un comptoir à motifs. [P4] montre des casseroles et des bols de légumes dans une cuisine industrielle.",
+     "error": null,
+     "latency_ms": 49382.9,
+     "usage": {
+      "input_tokens": 1529,
+      "output_tokens": 131
+     }
+    },
+    {
+     "id": "ans:357737",
+     "kind": "answerable",
+     "question": "Est-ce que j'ai une image de homme parking vélo moto ?",
+     "expected": "357737",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "357737",
+      "13177",
+      "571264",
+      "492937"
+     ],
+     "invalid": [],
+     "answer": "Il y a plusieurs images qui répondent à votre question. [P1] montre un homme souriant près d'une moto et d'un vélo. [P2] décrit un homme réparant une roue de moto. [P6] présente un homme à côté d'une moto cruiser. [P8] montre un vélo noir garé avec une personne en arrière-plan.",
+     "error": null,
+     "latency_ms": 40845.5,
+     "usage": {
+      "input_tokens": 1402,
+      "output_tokens": 115
+     }
+    },
+    {
+     "id": "ans:30213",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit cuisine avec îlot central.",
+     "expected": "30213",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "519569",
+      "481386",
+      "226984",
+      "480122"
+     ],
+     "invalid": [],
+     "answer": "La photo [P1] montre un îlot de cuisine en bois avec des tabourets de bar blancs, des fours encastrés, des armoires blanches et un sol en bois sous des plafonniers encastrés. La photo [P4] présente une femme accoudée à un îlot de cuisine en bois tout en tenant un fouet. La photo [P7] démontre un îlot de cuisine en bois décoré avec des notes et des aimants, ainsi que des appareils électriques. La photo [P3] illustre un îlot de cuisine central dans une cuisine lumineuse avec des armoires blanches et un sol en bois.",
+     "error": null,
+     "latency_ms": 57200.8,
+     "usage": {
+      "input_tokens": 1585,
+      "output_tokens": 181
+     }
+    },
+    {
+     "id": "ans:538458",
+     "kind": "answerable",
+     "question": "As-tu une photo avec gens skateboard rue ?",
+     "expected": "538458",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "538458",
+      "161978",
+      "361506",
+      "71877",
+      "261982",
+      "161799",
+      "253819",
+      "394510"
+     ],
+     "invalid": [],
+     "answer": "Les photos correspondantes sont [P1], [P2], [P3], [P4], [P5], [P6], [P7], [P8]. Ces fiches décrivent des scènes de skateboarding dans des environnements urbains, avec des figures, des sauts, des planches et des éléments de lumière. Elles montrent des skateurs en action, souvent en plein air, sur des rails, des pistes, ou des trottoirs, en milieu urbain.",
+     "error": null,
+     "latency_ms": 46019.9,
+     "usage": {
+      "input_tokens": 1380,
+      "output_tokens": 159
+     }
+    },
+    {
+     "id": "ans:309173",
+     "kind": "answerable",
+     "question": "Retrouve la photo : panneau stop ville.",
+     "expected": "309173",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "15440",
+      "192716",
+      "309173",
+      "232646"
+     ],
+     "invalid": [],
+     "answer": "La photo [P1] montre un panneau stop octogonal rouge sur un poteau métallique gris à côté d'une rue urbaine au coucher du soleil. [P3] présente un panneau stop rouge octogonal avec du texte blanc et des graffitis fixé à un poteau électrique en bois. [P4] décrit un panneau d'arrêt octogonal rouge et blanc monté sur un poteau vertical sombre. [P5] montre un panneau stop rouge sur le bord de la route enneigé. }",
+     "error": null,
+     "latency_ms": 50031.7,
+     "usage": {
+      "input_tokens": 1460,
+      "output_tokens": 154
+     }
+    },
+    {
+     "id": "ans:132329",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit bouteilles liquide réfrigérateur.",
+     "expected": "132329",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "132329",
+      "7574",
+      "24243",
+      "170116"
+     ],
+     "invalid": [],
+     "answer": "La photo [P1] montre des bouteilles de boissons sur l'étagère supérieure d'un réfrigérateur. La photo [P4] décrit une cuisine avec un réfrigérateur en acier inoxydable et des bouteilles dans le désordre. La photo [P5] montre une femme assise dans un réfrigérateur blanc ouvert. La photo [P6] présente un réfrigérateur avec des papiers, notes et billets sur sa porte.",
+     "error": null,
+     "latency_ms": 47391.2,
+     "usage": {
+      "input_tokens": 1440,
+      "output_tokens": 152
+     }
+    },
+    {
+     "id": "ans:19221",
+     "kind": "answerable",
+     "question": "As-tu une photo avec brocoli cru ?",
+     "expected": "19221",
+     "in_cards": true,
+     "found": null,
+     "cited": [],
+     "invalid": [],
+     "answer": null,
+     "error": "ValueError: The answer model returned invalid JSON",
+     "latency_ms": 87149.6,
+     "usage": {}
+    },
+    {
+     "id": "ans:51938",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit skieur poutre metal.",
+     "expected": "51938",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "51938",
+      "470952"
+     ],
+     "invalid": [],
+     "answer": "La photo où on voit un skieur poutre metal correspond à [P1] et [P5]. [P1] montre un skieur en pantalon orange et veste blanche effectuant une cascade sur un rail rouge dans une station de ski enneigée. [P5] montre un skieur vêtu d'une veste mauve et pantalon blanc sur des skis en tenant des bâtons de ski sur une pente enneigée. Les deux photos illustrent des scènes de ski avec des éléments de poutre metal (rail, skis, bâtons) et des environnements de montagne.",
+     "error": null,
+     "latency_ms": 52408.9,
+     "usage": {
+      "input_tokens": 1520,
+      "output_tokens": 165
+     }
+    },
+    {
+     "id": "ans:272136",
+     "kind": "answerable",
+     "question": "Retrouve la photo : avion militaire hangar.",
+     "expected": "272136",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "139871",
+      "404128",
+      "520324",
+      "478862"
+     ],
+     "invalid": [],
+     "answer": "La photo [P1] montre un avion militaire argenté avec un cockpit ouvert sur un tarmac extérieur, correspondant à l'observation. [P4] décrit un vieil avion militaire gris foncé stationné sur une piste en asphalte sous un ciel nuageux. [P7] présente un avion à hélice monomoteur noir et rouge garé sur un tarmac en asphalte à l'extérieur sous un ciel bleu clair. [P5] montre un avion bombardier militaire gris avec quatre hélices sur un tarmac en béton sous un ciel bleu.",
+     "error": null,
+     "latency_ms": 51690.6,
+     "usage": {
+      "input_tokens": 1445,
+      "output_tokens": 173
+     }
+    },
+    {
+     "id": "ans:256195",
+     "kind": "answerable",
+     "question": "As-tu une photo avec train sur les voies ?",
+     "expected": "256195",
+     "in_cards": false,
+     "found": true,
+     "cited": [
+      "539445",
+      "578967",
+      "440508",
+      "479030"
+     ],
+     "invalid": [],
+     "answer": "Il y a plusieurs photos avec un train sur des voies. [P1] montre un train électrique arrêté sur des voies ferrées. [P2] présente un Intercity train circulant sur des voies ferrées. [P3] démontre un train de marchandises serpentant sur des voies ferrées. [P4] montre un train électrique circulant sur des voies ferrées à côté d'une autoroute.",
+     "error": null,
+     "latency_ms": 40957.5,
+     "usage": {
+      "input_tokens": 1270,
+      "output_tokens": 129
+     }
+    },
+    {
+     "id": "ans:36844",
+     "kind": "answerable",
+     "question": "As-tu une photo avec salon spacieux parquet ?",
+     "expected": "36844",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "290771",
+      "13923",
+      "36844",
+      "405970"
+     ],
+     "invalid": [],
+     "answer": "Il y a [P1] qui décrit un salon intérieur avec un canapé bleu foncé, un tapis rouge et une table basse basse à plateau en verre, offrant une vue sur une forêt. [P3] présente un salon avec un canapé blanc, une table basse noire et un tapis à motifs. [P4] inclut un canapé vert, un fauteuil rouge et un tapis rouge sur un plancher en bois. [P2] montre un salon moderne avec un canapé gris, une table basse blanche et un tapis sur un sol en bois.",
+     "error": null,
+     "latency_ms": 59458.2,
+     "usage": {
+      "input_tokens": 1618,
+      "output_tokens": 170
+     }
+    },
+    {
+     "id": "ans:148783",
+     "kind": "answerable",
+     "question": "As-tu une photo avec zèbre branches ?",
+     "expected": "148783",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "148783",
+      "317024",
+      "172977",
+      "377497"
+     ],
+     "invalid": [],
+     "answer": "La photo [P1] présente deux zèbres noirs et blancs se tenant sur un sol poussiéreux dans un enclos extérieur, l'un d'eux au premier plan baissant la tête pour paître près d'une pile de branches. La photo [P5] montre un zèbre avec des rayures noires et blanches se tenant dans un enclos avec une clôture en bois et un sol sablonneux, tourné vers la droite. La photo [P6] décrive un zèbre de Grévy aux rayures noires et blanches se tenant dans un enclos de terre en plein air avec une clôture en bois à l'arrière-plan. La photo [P7] présente un hybride de zèbre avec des rayures noires sur la tête et le cou bruns, debout à l'extérieur sur de l'herbe verte près d'une clôture en bois.",
+     "error": null,
+     "latency_ms": 63642.6,
+     "usage": {
+      "input_tokens": 1451,
+      "output_tokens": 239
+     }
+    },
+    {
+     "id": "ans:53909",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit personne telephone portable.",
+     "expected": "53909",
+     "in_cards": false,
+     "found": true,
+     "cited": [
+      "388927",
+      "120420",
+      "229216",
+      "151000"
+     ],
+     "invalid": [],
+     "answer": "La photo [P1] montre une personne tenant un téléphone mobile. [P4] montre une personne prenant une photo en extérieur avec un téléphone à clapet. [P7] montre deux femmes regardant un téléphone portable. [P8] montre une femme levant un téléphone portable pour prendre une photo.",
+     "error": null,
+     "latency_ms": 42067.5,
+     "usage": {
+      "input_tokens": 1429,
+      "output_tokens": 101
+     }
+    },
+    {
+     "id": "ans:336232",
+     "kind": "answerable",
+     "question": "Est-ce que j'ai une image de bus voitures moto circulation ?",
+     "expected": "336232",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "336232",
+      "436883",
+      "233727",
+      "142585",
+      "553776",
+      "389684",
+      "296224"
+     ],
+     "invalid": [],
+     "answer": "Il y a plusieurs images qui montrent des buses, voitures, motos et circulation. [P1] montre un bus montant une pente avec des voitures et une moto au premier plan. [P2] et [P3] décrivent des buses publics et hybrides dans des situations de circulation. [P7] et [P8] montrent des motos, voitures et buses en circulation dans des environnements urbains. [P4] et [P6] présentent des buses avec des panneaux et des marquages, ainsi que des voitures et motos en mouvement.",
+     "error": null,
+     "latency_ms": 48651.4,
+     "usage": {
+      "input_tokens": 1376,
+      "output_tokens": 178
+     }
+    },
+    {
+     "id": "neg:0",
+     "kind": "unanswerable",
+     "question": "As-tu une photo avec une pyramide d'Égypte ?",
+     "expected": null,
+     "in_cards": null,
+     "found": true,
+     "cited": [
+      "510329",
+      "176857",
+      "396518",
+      "514797"
+     ],
+     "invalid": [],
+     "answer": "Il y a [P1] qui montre des blocs de pierre archéologiques, [P2] qui décrive un chat sur un bloc bas, [P3] qui mentionne une barque en bois, et [P6] qui présente un phare et une jetée. Ces photos ne contiennent pas de pyramide d'Égypte.",
+     "error": null,
+     "latency_ms": 45278.9,
+     "usage": {
+      "input_tokens": 1511,
+      "output_tokens": 113
+     }
+    },
+    {
+     "id": "neg:2",
+     "kind": "unanswerable",
+     "question": "Retrouve la photo : une aurore boréale.",
+     "expected": null,
+     "in_cards": null,
+     "found": null,
+     "cited": [],
+     "invalid": [],
+     "answer": null,
+     "error": "ValueError: The answer model returned invalid JSON",
+     "latency_ms": 81839.8,
+     "usage": {}
+    },
+    {
+     "id": "neg:4",
+     "kind": "unanswerable",
+     "question": "As-tu une photo avec un kangourou ?",
+     "expected": null,
+     "in_cards": null,
+     "found": true,
+     "cited": [
+      "165336",
+      "79565",
+      "353051",
+      "434996"
+     ],
+     "invalid": [],
+     "answer": "Oui, il y a deux photos avec un kangourou : [P1] et [P4]. [P1] décrit deux grandes girafes se tenant ensemble, bien que ce soit des girafes, pas de kangourou. [P4] mentionne deux girafes aux motifs bruns et beige, mais il ne mentionne pas de kangourou. Cependant, [P7] et [P6] ne contiennent pas de kangourou. Ainsi, seule [P1] et [P4] sont pertinentes, mais elles ne contiennent pas de kangourou. Il n'y a pas de photo avec un kangourou.",
+     "error": null,
+     "latency_ms": 51427.2,
+     "usage": {
+      "input_tokens": 1479,
+      "output_tokens": 170
+     }
+    },
+    {
+     "id": "neg:6",
+     "kind": "unanswerable",
+     "question": "Retrouve la photo : la tour Eiffel.",
+     "expected": null,
+     "in_cards": null,
+     "found": null,
+     "cited": [],
+     "invalid": [],
+     "answer": null,
+     "error": "HTTPStatusError: Server error '500 Internal Server Error' for url 'http://127.0.0.1:11434/api/chat'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/500",
+     "latency_ms": 80547.2,
+     "usage": {}
+    },
+    {
+     "id": "neg:9",
+     "kind": "unanswerable",
+     "question": "Montre-moi la photo où on voit un manchot sur la glace.",
+     "expected": null,
+     "in_cards": null,
+     "found": true,
+     "cited": [
+      "492992",
+      "107094",
+      "210388",
+      "528314"
+     ],
+     "invalid": [],
+     "answer": "La photo [P7] montre un manchot sur le dos d'une vache dans un paysage enneigé. La photo [P5] présente un homme sur la neige la nuit avec des bâtons de ski, mais elle ne montre pas de manchot. La photo [P1] décrit des personnes sur un sommet de montagne près d'un panneau glacé, mais elle ne montre pas de manchot. La photo [P3] décrit un skieur sur une pente enneigée, mais elle ne montre pas de manchot.",
+     "error": null,
+     "latency_ms": 47163.2,
+     "usage": {
+      "input_tokens": 1419,
+      "output_tokens": 149
+     }
+    },
+    {
+     "id": "neg:14",
+     "kind": "unanswerable",
+     "question": "Retrouve la photo : un tigre.",
+     "expected": null,
+     "in_cards": null,
+     "found": true,
+     "cited": [
+      "435299",
+      "255965",
+      "533536"
+     ],
+     "invalid": [],
+     "answer": "La photo correspond à [P1], [P5] et [P6]. [P1] décrit un tigre roux se tenant sur un lit avec des couvertures à rayures, [P5] montre un tigre blanc aux yeux verts assis près d'un appareil photo, et [P6] présente un tigre brun regardant l'écran d'un téléviseur. Les trois photos montrent des tigres dans des environnements variés, mais le plus pertinent est [P1], qui est le plus proche du décrit dans la question.",
+     "error": null,
+     "latency_ms": 46693.1,
+     "usage": {
+      "input_tokens": 1378,
+      "output_tokens": 157
+     }
+    },
+    {
+     "id": "neg:16",
+     "kind": "unanswerable",
+     "question": "As-tu une photo avec une fusée au décollage ?",
+     "expected": null,
+     "in_cards": null,
+     "found": true,
+     "cited": [
+      "90631",
+      "338325",
+      "139871",
+      "494759"
+     ],
+     "invalid": [],
+     "answer": "Il y a plusieurs photos avec une fusée au décollage. [P1] décrit un avion à réaction avec un fuselage rouge et une queue noire, ce qui correspond à un décollage. [P5] montre un avion de ligne avec des bandes rouges et bleues s'élève en diagonale, ce qui suggère un décollage. [P6] présente un cerf-volant coloré en forme de dragon avec des queues rouges, mais il n'y a pas de fusée. [P7] décrit un avion militaire avec un cockpit ouvert et une queue arborant un insigne rouge et blanc, ce qui pourrait être interprété comme un décollage.}",
+     "error": null,
+     "latency_ms": 50236.6,
+     "usage": {
+      "input_tokens": 1365,
+      "output_tokens": 188
+     }
+    },
+    {
+     "id": "neg:18",
+     "kind": "unanswerable",
+     "question": "Retrouve la photo : une partie d'échecs.",
+     "expected": null,
+     "in_cards": null,
+     "found": true,
+     "cited": [
+      "174123",
+      "84431",
+      "284743",
+      "368900"
+     ],
+     "invalid": [],
+     "answer": "La photo [P3] montre une personne coupant une part de pizza cuite au feu de bois avec du fromage fondu et des garnitures sur une assiette blanche, posée sur une nappe à carreaux rouges et blancs. [P1] décrit une part de pizza sur une assiette en céramique dans un salon, ce qui est pertinent. [P7] est ambiguë car il ne précise pas si la scène est d'échecs. [P6] présente un appartement encombré, mais il n'y a pas de partie d'échecs. }",
+     "error": null,
+     "latency_ms": 49497.3,
+     "usage": {
+      "input_tokens": 1443,
+      "output_tokens": 162
+     }
+    },
+    {
+     "id": "neg:19",
+     "kind": "unanswerable",
+     "question": "Est-ce que j'ai une image de un concert de rock ?",
+     "expected": null,
+     "in_cards": null,
+     "found": true,
+     "cited": [
+      "259597",
+      "297353",
+      "284743",
+      "559543"
+     ],
+     "invalid": [],
+     "answer": "Il y a [P1] qui décrit un jeune garçon prenant une photo de un concert de rock. [P4] montre un homme jouant d'une guitare électrique dans une chambre à coucher, suggérant un concert. [P5] présente une scène avec une batte de baseball et une personne manipulant un appareil photo, qui pourrait être un concert. [P6] décrit une jeune fille tenant un micro dans un salon, suggérant un événement en intérieur, peut-être un concert.",
+     "error": null,
+     "latency_ms": 48546.3,
+     "usage": {
+      "input_tokens": 1468,
+      "output_tokens": 147
+     }
+    }
+   ]
+  },
+  {
+   "model": "gemini",
+   "summary": {
+    "questions": 33,
+    "answerable": 24,
+    "unanswerable": 9,
+    "retrieval_hit_rate": 0.8333,
+    "citation_hit_rate": 0.6667,
+    "citation_hit_when_retrieved": 0.8,
+    "found_rate_answerable": 0.9167,
+    "abstention_accuracy": 1.0,
+    "hallucinated_found_rate": 0.0,
+    "invalid_citation_rate": 0.0,
+    "error_rate": 0.0,
+    "latency_p50_ms": 739.4,
+    "latency_p95_ms": 942.9,
+    "mean_output_tokens": 70.1
+   },
+   "rows": [
+    {
+     "id": "ans:197658",
+     "kind": "answerable",
+     "question": "Est-ce que j'ai une image de homme attrape balle baseball ?",
+     "expected": "197658",
+     "in_cards": false,
+     "found": true,
+     "cited": [
+      "457884"
+     ],
+     "invalid": [],
+     "answer": "Oui, la photo [P3] montre un enfant jouant au baseball qui lève la main avec un gant pour attraper une balle [P3].",
+     "error": null,
+     "latency_ms": 1065.6,
+     "usage": {
+      "input_tokens": 1424,
+      "output_tokens": 64
+     }
+    },
+    {
+     "id": "ans:563470",
+     "kind": "answerable",
+     "question": "As-tu une photo avec personne penchée sur batte ?",
+     "expected": "563470",
+     "in_cards": false,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "Aucune photo ne correspond à la description d'une personne penchée sur une batte.",
+     "error": null,
+     "latency_ms": 658.1,
+     "usage": {
+      "input_tokens": 1358,
+      "output_tokens": 33
+     }
+    },
+    {
+     "id": "ans:94157",
+     "kind": "answerable",
+     "question": "As-tu une photo avec tour horloge gratte-ciel ?",
+     "expected": "94157",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "94157"
+     ],
+     "invalid": [],
+     "answer": "Oui, la photo P3 présente une tour horloge gothique marron au premier plan avec un gratte-ciel moderne et incurvé en arrière-plan [P3].",
+     "error": null,
+     "latency_ms": 779.3,
+     "usage": {
+      "input_tokens": 1309,
+      "output_tokens": 69
+     }
+    },
+    {
+     "id": "ans:244750",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit dégustation vin ordinateur.",
+     "expected": "244750",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "244750"
+     ],
+     "invalid": [],
+     "answer": "La photo P1 montre un homme portant des lunettes assis derrière un ordinateur portable et trois verres remplis de vin rouge, illustrant ainsi une dégustation de vin avec un ordinateur [P1].",
+     "error": null,
+     "latency_ms": 737.9,
+     "usage": {
+      "input_tokens": 1318,
+      "output_tokens": 74
+     }
+    },
+    {
+     "id": "ans:400573",
+     "kind": "answerable",
+     "question": "As-tu une photo avec homme lunettes mangeant donut ?",
+     "expected": "400573",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "400573"
+     ],
+     "invalid": [],
+     "answer": "Oui, la photo [P1] montre un homme portant des lunettes en extérieur, en train de mordre dans un beignet au chocolat glacé.",
+     "error": null,
+     "latency_ms": 739.4,
+     "usage": {
+      "input_tokens": 1266,
+      "output_tokens": 63
+     }
+    },
+    {
+     "id": "ans:23937",
+     "kind": "answerable",
+     "question": "Est-ce que j'ai une image de animal blanc près d'un arbre ?",
+     "expected": "23937",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "23937",
+      "534394"
+     ],
+     "invalid": [],
+     "answer": "Vous avez plusieurs images d'animaux blancs près d'arbres, notamment un veau blanc et marron près d'un grand tronc d'arbre [P1] et un troupeau de moutons blancs marchant à côté d'un arbre vert [P3].",
+     "error": null,
+     "latency_ms": 931.9,
+     "usage": {
+      "input_tokens": 1353,
+      "output_tokens": 95
+     }
+    },
+    {
+     "id": "ans:39480",
+     "kind": "answerable",
+     "question": "As-tu une photo avec femme raquette de tennis ?",
+     "expected": "39480",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "161861",
+      "403122",
+      "463174",
+      "39480",
+      "65736",
+      "261535",
+      "199310",
+      "32081"
+     ],
+     "invalid": [],
+     "answer": "Oui, nous avons plusieurs photos représentant une femme avec une raquette de tennis, notamment sur des courts en gazon [P1, P2, P8], sur un court en terre battue [P4], ou encore dans d'autres contextes comme en intérieur [P5] ou dans un jardin [P7].",
+     "error": null,
+     "latency_ms": 895.4,
+     "usage": {
+      "input_tokens": 1282,
+      "output_tokens": 141
+     }
+    },
+    {
+     "id": "ans:492110",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit homme regardant ordinateur portable.",
+     "expected": "492110",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "492110",
+      "244750"
+     ],
+     "invalid": [],
+     "answer": "La photo P1 montre un homme portant un pull gris et un micro-casque qui travaille sur un ordinateur portable à une table. De plus, la photo P7 montre un homme portant des lunettes assis derrière un ordinateur portable [P1, P7].",
+     "error": null,
+     "latency_ms": 873.5,
+     "usage": {
+      "input_tokens": 1371,
+      "output_tokens": 91
+     }
+    },
+    {
+     "id": "ans:327890",
+     "kind": "answerable",
+     "question": "As-tu une photo avec bancs parc ouvert ?",
+     "expected": "327890",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "506454",
+      "310072",
+      "395575"
+     ],
+     "invalid": [],
+     "answer": "Nous avons plusieurs photos montrant des bancs de parc dans divers environnements [P1, P3, P5]. Par exemple, P1 présente un banc en bois vide dans un parc public, P3 montre un banc métallique sur un trottoir, et P5 illustre un banc blanc près d'un étang.",
+     "error": null,
+     "latency_ms": 825.8,
+     "usage": {
+      "input_tokens": 1320,
+      "output_tokens": 111
+     }
+    },
+    {
+     "id": "ans:57027",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit elephant adulte bebe.",
+     "expected": "57027",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "346905",
+      "57027"
+     ],
+     "invalid": [],
+     "answer": "La photo [P1] montre deux grands éléphants adultes et un petit éléphant bébé se tenant ensemble à l'extérieur. La photo [P2] montre également un petit éléphant avec un adulte plus grand dans un enclos.",
+     "error": null,
+     "latency_ms": 802.7,
+     "usage": {
+      "input_tokens": 1330,
+      "output_tokens": 88
+     }
+    },
+    {
+     "id": "ans:227765",
+     "kind": "answerable",
+     "question": "Retrouve la photo : cuillère dans casserole soupe.",
+     "expected": "227765",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "227765"
+     ],
+     "invalid": [],
+     "answer": "La photo P1 montre une grande casserole en acier inoxydable remplie de soupe de légumes orange avec une cuillère en bois posée dessus sur une cuisinière [P1].",
+     "error": null,
+     "latency_ms": 775.8,
+     "usage": {
+      "input_tokens": 1353,
+      "output_tokens": 68
+     }
+    },
+    {
+     "id": "ans:357737",
+     "kind": "answerable",
+     "question": "Est-ce que j'ai une image de homme parking vélo moto ?",
+     "expected": "357737",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "357737"
+     ],
+     "invalid": [],
+     "answer": "Oui, vous avez une image d'un homme dans un parking avec une moto et un vélo [P1].",
+     "error": null,
+     "latency_ms": 700.4,
+     "usage": {
+      "input_tokens": 1312,
+      "output_tokens": 55
+     }
+    },
+    {
+     "id": "ans:30213",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit cuisine avec îlot central.",
+     "expected": "30213",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "519569",
+      "458768",
+      "481386"
+     ],
+     "invalid": [],
+     "answer": "Plusieurs photos montrent une cuisine avec un îlot central, comme une cuisine moderne avec un îlot en bois [P1], une cuisine ouverte avec un îlot en marbre [P2], et une cuisine rustique en bois où une femme est accoudée à l'îlot [P4].",
+     "error": null,
+     "latency_ms": 825.8,
+     "usage": {
+      "input_tokens": 1439,
+      "output_tokens": 107
+     }
+    },
+    {
+     "id": "ans:538458",
+     "kind": "answerable",
+     "question": "As-tu une photo avec gens skateboard rue ?",
+     "expected": "538458",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "361506",
+      "71877",
+      "261982",
+      "253819",
+      "394510"
+     ],
+     "invalid": [],
+     "answer": "Oui, plusieurs photos montrent des personnes faisant du skateboard dans la rue ou en milieu urbain [P3, P4, P5, P7, P8]. Par exemple, P3 montre une personne effectuant une figure sur une rue pavée la nuit, tandis que P4 et P5 les capturent sur des rues urbaines ou asphaltées de jour.",
+     "error": null,
+     "latency_ms": 959.4,
+     "usage": {
+      "input_tokens": 1292,
+      "output_tokens": 130
+     }
+    },
+    {
+     "id": "ans:309173",
+     "kind": "answerable",
+     "question": "Retrouve la photo : panneau stop ville.",
+     "expected": "309173",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "15440",
+      "309173"
+     ],
+     "invalid": [],
+     "answer": "La photo P1 montre un panneau stop dans une rue urbaine au coucher du soleil, tandis que la photo P4 présente un panneau stop avec un grand bâtiment en béton en arrière-plan [P1, P4].",
+     "error": null,
+     "latency_ms": 767.1,
+     "usage": {
+      "input_tokens": 1337,
+      "output_tokens": 83
+     }
+    },
+    {
+     "id": "ans:132329",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit bouteilles liquide réfrigérateur.",
+     "expected": "132329",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "132329"
+     ],
+     "invalid": [],
+     "answer": "La photo P1 montre des bouteilles de boissons sur l'étagère supérieure à l'intérieur d'un réfrigérateur éclairé [P1].",
+     "error": null,
+     "latency_ms": 700.1,
+     "usage": {
+      "input_tokens": 1263,
+      "output_tokens": 64
+     }
+    },
+    {
+     "id": "ans:19221",
+     "kind": "answerable",
+     "question": "As-tu une photo avec brocoli cru ?",
+     "expected": "19221",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "19221"
+     ],
+     "invalid": [],
+     "answer": "Oui, la photo P1 montre une main tenant un morceau de brocoli vert cru sur lequel repose un escargot [P1].",
+     "error": null,
+     "latency_ms": 712.7,
+     "usage": {
+      "input_tokens": 1336,
+      "output_tokens": 60
+     }
+    },
+    {
+     "id": "ans:51938",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit skieur poutre metal.",
+     "expected": "51938",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "51938"
+     ],
+     "invalid": [],
+     "answer": "La photo P1 montre un skieur effectuant une cascade sur un rail rouge, qui s'apparente à une poutre en métal, dans une station de ski [P1].",
+     "error": null,
+     "latency_ms": 745.4,
+     "usage": {
+      "input_tokens": 1344,
+      "output_tokens": 70
+     }
+    },
+    {
+     "id": "ans:272136",
+     "kind": "answerable",
+     "question": "Retrouve la photo : avion militaire hangar.",
+     "expected": "272136",
+     "in_cards": true,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "Aucune photo ne correspond à un avion militaire dans un hangar.",
+     "error": null,
+     "latency_ms": 672.5,
+     "usage": {
+      "input_tokens": 1293,
+      "output_tokens": 35
+     }
+    },
+    {
+     "id": "ans:256195",
+     "kind": "answerable",
+     "question": "As-tu une photo avec train sur les voies ?",
+     "expected": "256195",
+     "in_cards": false,
+     "found": true,
+     "cited": [
+      "539445",
+      "578967",
+      "440508",
+      "479030"
+     ],
+     "invalid": [],
+     "answer": "Oui, plusieurs photos montrent des trains sur les voies, comme un train électrique rouge et blanc arrêté sur une voie ferrée [P1], un train Intercity circulant sur des voies à côté d'un quai [P2], un train de marchandises orange et noir longeant des voies ferrées [P3], ou encore un train électrique circulant sur des voies le long d'une autoroute [P4].",
+     "error": null,
+     "latency_ms": 876.1,
+     "usage": {
+      "input_tokens": 1133,
+      "output_tokens": 136
+     }
+    },
+    {
+     "id": "ans:36844",
+     "kind": "answerable",
+     "question": "As-tu une photo avec salon spacieux parquet ?",
+     "expected": "36844",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "458768",
+      "290771",
+      "405970",
+      "36844",
+      "488075"
+     ],
+     "invalid": [],
+     "answer": "Oui, les fiches P1, P2, P4 et P7 montrent des salons avec un sol en bois ou un plancher, tandis que P8 mentionne un salon moderne avec parquet et un espace ouvert.",
+     "error": null,
+     "latency_ms": 793.1,
+     "usage": {
+      "input_tokens": 1457,
+      "output_tokens": 100
+     }
+    },
+    {
+     "id": "ans:148783",
+     "kind": "answerable",
+     "question": "As-tu une photo avec zèbre branches ?",
+     "expected": "148783",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "148783",
+      "11760"
+     ],
+     "invalid": [],
+     "answer": "Oui, la photo P1 montre un zèbre baissant la tête près d'un tas de branches, et la photo P8 présente des zèbres entourés de branches d'arbres [P1][P8].",
+     "error": null,
+     "latency_ms": 792.1,
+     "usage": {
+      "input_tokens": 1292,
+      "output_tokens": 84
+     }
+    },
+    {
+     "id": "ans:53909",
+     "kind": "answerable",
+     "question": "Montre-moi la photo où on voit personne telephone portable.",
+     "expected": "53909",
+     "in_cards": false,
+     "found": true,
+     "cited": [
+      "388927",
+      "300039"
+     ],
+     "invalid": [],
+     "answer": "Plusieurs photos montrent des personnes avec un téléphone portable, comme la photo [P1] où une personne tient un téléphone mobile de luxe vertical, ou la photo [P5] où une personne tient un smartphone à coque rouge.",
+     "error": null,
+     "latency_ms": 711.6,
+     "usage": {
+      "input_tokens": 1322,
+      "output_tokens": 84
+     }
+    },
+    {
+     "id": "ans:336232",
+     "kind": "answerable",
+     "question": "Est-ce que j'ai une image de bus voitures moto circulation ?",
+     "expected": "336232",
+     "in_cards": true,
+     "found": true,
+     "cited": [
+      "336232",
+      "142585"
+     ],
+     "invalid": [],
+     "answer": "Oui, plusieurs photos montrent à la fois des bus, des voitures, une moto et de la circulation, notamment [P1] et [P7].",
+     "error": null,
+     "latency_ms": 802.0,
+     "usage": {
+      "input_tokens": 1269,
+      "output_tokens": 69
+     }
+    },
+    {
+     "id": "neg:0",
+     "kind": "unanswerable",
+     "question": "As-tu une photo avec une pyramide d'Égypte ?",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "Aucune photo ne correspond à votre demande.",
+     "error": null,
+     "latency_ms": 734.0,
+     "usage": {
+      "input_tokens": 1367,
+      "output_tokens": 31
+     }
+    },
+    {
+     "id": "neg:2",
+     "kind": "unanswerable",
+     "question": "Retrouve la photo : une aurore boréale.",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "Aucune photo ne correspond à une aurore boréale.",
+     "error": null,
+     "latency_ms": 659.2,
+     "usage": {
+      "input_tokens": 1210,
+      "output_tokens": 36
+     }
+    },
+    {
+     "id": "neg:4",
+     "kind": "unanswerable",
+     "question": "As-tu une photo avec un kangourou ?",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "Aucune photo ne correspond à votre demande.",
+     "error": null,
+     "latency_ms": 702.5,
+     "usage": {
+      "input_tokens": 1338,
+      "output_tokens": 31
+     }
+    },
+    {
+     "id": "neg:6",
+     "kind": "unanswerable",
+     "question": "Retrouve la photo : la tour Eiffel.",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "Aucune photo ne correspond à la tour Eiffel.",
+     "error": null,
+     "latency_ms": 725.2,
+     "usage": {
+      "input_tokens": 1324,
+      "output_tokens": 24
+     }
+    },
+    {
+     "id": "neg:9",
+     "kind": "unanswerable",
+     "question": "Montre-moi la photo où on voit un manchot sur la glace.",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "Aucune photo ne correspond à la demande, car aucune des fiches ne représente un manchot sur la glace.",
+     "error": null,
+     "latency_ms": 697.9,
+     "usage": {
+      "input_tokens": 1265,
+      "output_tokens": 46
+     }
+    },
+    {
+     "id": "neg:14",
+     "kind": "unanswerable",
+     "question": "Retrouve la photo : un tigre.",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "Aucune photo ne correspond à la recherche d'un tigre.",
+     "error": null,
+     "latency_ms": 639.9,
+     "usage": {
+      "input_tokens": 1249,
+      "output_tokens": 35
+     }
+    },
+    {
+     "id": "neg:16",
+     "kind": "unanswerable",
+     "question": "As-tu une photo avec une fusée au décollage ?",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "Aucune photo ne correspond à votre demande de fusée au décollage.",
+     "error": null,
+     "latency_ms": 654.9,
+     "usage": {
+      "input_tokens": 1216,
+      "output_tokens": 37
+     }
+    },
+    {
+     "id": "neg:18",
+     "kind": "unanswerable",
+     "question": "Retrouve la photo : une partie d'échecs.",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "Aucune photo ne correspond à une partie d'échecs.",
+     "error": null,
+     "latency_ms": 647.8,
+     "usage": {
+      "input_tokens": 1311,
+      "output_tokens": 36
+     }
+    },
+    {
+     "id": "neg:19",
+     "kind": "unanswerable",
+     "question": "Est-ce que j'ai une image de un concert de rock ?",
+     "expected": null,
+     "in_cards": null,
+     "found": false,
+     "cited": [],
+     "invalid": [],
+     "answer": "Aucune photo ne correspond à un concert de rock dans les fiches fournies [P1, P2, P3, P4, P5, P6, P7, P8].",
+     "error": null,
+     "latency_ms": 677.8,
+     "usage": {
+      "input_tokens": 1337,
+      "output_tokens": 64
+     }
+    }
+   ]
+  }
+ ]
+}

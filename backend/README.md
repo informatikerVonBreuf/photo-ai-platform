@@ -103,8 +103,10 @@ Le dossier `backend/wheels/` est ignore par Git.
 
 - L'authentification reste une session locale frontend ; une authentification
   backend et des autorisations sont obligatoires avant exposition publique.
-- Le clustering et le filtre facial ne sont pas encore exposes par l'API.
+- Le filtre facial specialise n'est pas encore expose par l'API.
 - Le worker ne genere pas encore de captions ou de miniatures.
-- La suppression d'un shooting ne purge pas encore ses objets et vecteurs.
-- Les ecrans clustering, filtres avances et assistant restent en mode
-  experimental tant que leurs endpoints produit ne sont pas implementes.
+- La suppression d'un shooting conserve ses photos, retire leur affectation et
+  programme leur reindexation afin de rafraichir les payloads vectoriels.
+- Les ecrans clustering, filtres avances et assistant utilisent leurs endpoints
+  produit locaux ; leurs parcours doivent rester derriere l'interface liee a
+  `127.0.0.1` tant que l'authentification backend n'existe pas.

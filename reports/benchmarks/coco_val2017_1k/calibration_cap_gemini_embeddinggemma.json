@@ -1,0 +1,42 @@
+{
+ "channel": "cap:gemini:embeddinggemma",
+ "target_recall": 0.95,
+ "calibration_queries": 1200,
+ "test_queries": 1800,
+ "chosen": {
+  "threshold": 0.3827,
+  "margin": 0.0963
+ },
+ "test": {
+  "all": {
+   "recall_kept": 0.9056,
+   "mean_results": 6.25,
+   "median_results": 4.0,
+   "empty_rate": 0.0194
+  },
+  "en_caption": {
+   "recall_kept": 0.9254,
+   "mean_results": 5.94,
+   "median_results": 4.0,
+   "empty_rate": 0.0102
+  },
+  "fr_caption": {
+   "recall_kept": 0.9295,
+   "mean_results": 6.15,
+   "median_results": 4.0,
+   "empty_rate": 0.0034
+  },
+  "fr_short": {
+   "recall_kept": 0.8632,
+   "mean_results": 6.64,
+   "median_results": 4.5,
+   "empty_rate": 0.044
+  }
+ },
+ "score_scale": {
+  "relevant_p05": 0.3766,
+  "relevant_median": 0.5434,
+  "top1_median": 0.5636,
+  "random_pair_median": 0.1666
+ }
+}

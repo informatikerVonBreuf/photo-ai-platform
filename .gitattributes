@@ -1,0 +1,17 @@
+# Normalize text files to LF in the repository; Windows checkouts may use CRLF.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+
+# Binary assets
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.gguf binary
+*.safetensors binary
+*.npy binary
+*.whl binary
+
+# Notebooks: show as text but keep GitHub language stats on source code.
+*.ipynb linguist-documentation

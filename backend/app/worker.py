@@ -7,11 +7,74 @@ from typing import Any
 
 from .config import Settings, get_settings
 from .database import Database
+from .metadata_indexer import METADATA_JOB_TYPE, MetadataIndexer
 from .queue import JobQueue
-from .retrieval import LocalRetrievalClient
-
+from .retrieval import LocalRetrievalClient, OllamaTextEmbedder, caption_document
 
 LOGGER = logging.getLogger("photo_ai.worker")
+
+# The offline embedding worker only runs ingestion. Cloud enrichment jobs are
+# claimed by app.enrichment_worker, which is the only egress-enabled service.
+INGEST_JOB_TYPES = ["INGEST_PHOTO"]
+CAPTION_JOB_TYPE = "INDEX_CAPTION"
+
+
+def photo_payload(photo: dict[str, Any]) -> dict[str, Any]:
+    """Qdrant payload shared by every collection (filters + display)."""
+    return {
+        "url": photo["url"],
+        "original_filename": photo["original_filename"],
+        "caption": photo["caption"],
+        "tags": photo["tags"],
+        "library_id": str(photo["library_id"]) if photo["library_id"] is not None else None,
+        "shooting_id": str(photo["shooting_id"]) if photo["shooting_id"] is not None else None,
+    }
+
+
+class CaptionIndexer:
+    """Embeds a photo's descriptions and keeps the caption collection in sync."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.embedder = OllamaTextEmbedder(
+            base_url=settings.ollama_url,
+            model=settings.caption_embedding_model,
+            timeout_seconds=120,
+        )
+        self.index = LocalRetrievalClient(
+            embedding_url=settings.embedding_service_url,
+            qdrant_url=settings.qdrant_url,
+            qdrant_api_key=settings.qdrant_api_key,
+            collection=settings.caption_collection,
+            timeout_seconds=60,
+            vector_name="caption",
+        )
+
+    async def index_photo(self, photo: dict[str, Any]) -> str:
+        document = caption_document(photo)
+        photo_id = str(photo["id"])
+        if not document:
+            await self.index.delete_vectors([photo_id])
+            return "Aucune description a indexer"
+        [vector] = await self.embedder.embed([document], is_query=False)
+        await self.index.upsert_vector(
+            photo_id=photo_id,
+            vector=vector,
+            payload={**photo_payload(photo), "document": document[:2000]},
+        )
+        return f"Description indexee ({self.embedder.model})"
+
+
+async def process_caption_job(
+    *, job: dict[str, Any], database: Database, indexer: CaptionIndexer
+) -> None:
+    photo_id = str(job["payload"]["photo_id"])
+    photo = await asyncio.to_thread(database.get_photo, photo_id)
+    if photo is None:
+        # Deleted meanwhile: the delete path already removed its vectors.
+        await asyncio.to_thread(database.complete_job, str(job["id"]), "Photo supprimee")
+        return
+    message = await indexer.index_photo(photo)
+    await asyncio.to_thread(database.complete_job, str(job["id"]), message)
 
 
 def resolve_storage_file(storage_root: Path, storage_key: str) -> Path:
@@ -30,6 +93,7 @@ async def process_ingest_job(
     database: Database,
     retrieval: LocalRetrievalClient,
     settings: Settings,
+    metadata: MetadataIndexer | None = None,
 ) -> None:
     payload = job["payload"]
     photo_id = str(payload["photo_id"])
@@ -54,21 +118,13 @@ async def process_ingest_job(
     await retrieval.upsert_vector(
         photo_id=photo_id,
         vector=vector,
-        payload={
-            "url": photo["url"],
-            "original_filename": photo["original_filename"],
-            "caption": photo["caption"],
-            "tags": photo["tags"],
-            "library_id": (
-                str(photo["library_id"]) if photo["library_id"] is not None else None
-            ),
-            "shooting_id": (
-                str(photo["shooting_id"])
-                if photo["shooting_id"] is not None
-                else None
-            ),
-        },
+        payload=photo_payload(photo),
     )
+    if metadata is not None:
+        try:
+            await metadata.index_photo(database, photo_id, content)
+        except Exception:  # capture metadata is optional: never fail ingest
+            LOGGER.exception("Capture metadata failed for %s", photo_id)
     await asyncio.to_thread(
         database.complete_ingest_job,
         str(job["id"]),
@@ -76,6 +132,24 @@ async def process_ingest_job(
         embedding_model=str(embedding.get("model", "unknown")),
         embedding_revision=embedding.get("revision"),
     )
+
+
+async def process_metadata_job(
+    *,
+    job: dict[str, Any],
+    database: Database,
+    metadata: MetadataIndexer,
+    settings: Settings,
+) -> None:
+    photo_id = str(job["payload"]["photo_id"])
+    photo = await asyncio.to_thread(database.get_photo, photo_id)
+    if photo is None:
+        await asyncio.to_thread(database.complete_job, str(job["id"]), "Photo supprimée")
+        return
+    image_path = resolve_storage_file(settings.storage_dir, str(photo["storage_key"]))
+    content = await asyncio.to_thread(image_path.read_bytes)
+    message = await metadata.index_photo(database, photo_id, content)
+    await asyncio.to_thread(database.complete_job, str(job["id"]), message)
 
 
 async def run_worker(settings: Settings) -> None:
@@ -101,10 +175,18 @@ async def run_worker(settings: Settings) -> None:
         timeout_seconds=120,
     )
 
+    indexer = CaptionIndexer(settings) if settings.caption_search_enabled else None
+    metadata = MetadataIndexer(settings.geonames_dir)
+    job_types = [
+        *INGEST_JOB_TYPES,
+        METADATA_JOB_TYPE,
+        *([CAPTION_JOB_TYPE] if indexer else []),
+    ]
+
     await asyncio.to_thread(database.open)
     if queue is not None:
         await asyncio.to_thread(queue.ping)
-    LOGGER.info("Worker ready; queue=%s", settings.redis_queue_name)
+    LOGGER.info("Worker ready; queue=%s job_types=%s", settings.redis_queue_name, job_types)
 
     try:
         while True:
@@ -112,22 +194,30 @@ async def run_worker(settings: Settings) -> None:
             if queue is not None:
                 queued_id = await asyncio.to_thread(queue.dequeue, 2)
                 if queued_id:
-                    job = await asyncio.to_thread(database.claim_job, queued_id)
+                    job = await asyncio.to_thread(database.claim_job, queued_id, job_types)
             if job is None:
-                job = await asyncio.to_thread(database.claim_next_job)
+                job = await asyncio.to_thread(database.claim_next_job, job_types)
             if job is None:
                 await asyncio.sleep(settings.worker_poll_seconds)
                 continue
 
             try:
-                if job["job_type"] != "INGEST_PHOTO":
+                if job["job_type"] == CAPTION_JOB_TYPE and indexer is not None:
+                    await process_caption_job(job=job, database=database, indexer=indexer)
+                elif job["job_type"] == "INGEST_PHOTO":
+                    await process_ingest_job(
+                        job=job,
+                        database=database,
+                        retrieval=retrieval,
+                        settings=settings,
+                        metadata=metadata,
+                    )
+                elif job["job_type"] == METADATA_JOB_TYPE:
+                    await process_metadata_job(
+                        job=job, database=database, metadata=metadata, settings=settings
+                    )
+                else:
                     raise RuntimeError(f"Unsupported job type: {job['job_type']}")
-                await process_ingest_job(
-                    job=job,
-                    database=database,
-                    retrieval=retrieval,
-                    settings=settings,
-                )
                 LOGGER.info("Job %s completed", job["id"])
             except Exception as exc:
                 status = await asyncio.to_thread(

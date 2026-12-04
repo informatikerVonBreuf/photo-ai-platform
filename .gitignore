@@ -19,9 +19,10 @@ node_modules/
 .next/
 dist/
 
-# Data / models
-data/images/val2017
-datasets/
+# Data / models (restore with scripts/download_coco_val2017.py)
+/data/
+notebooks/data/images/
+/datasets/
 models/
 *.pt
 *.onnx
@@ -49,6 +50,10 @@ Thumbs.db
 reports/algorithm_tests/
 reports/**/*.html
 reports/**/*.csv
+ml/evaluation/local/
 
 # infra 
 infra/.env.docker
+
+# Local TLS-inspection roots (scripts/build_ca_bundle.py)
+infra/certs/*.pem

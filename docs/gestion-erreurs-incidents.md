@@ -50,6 +50,10 @@ preuves textuelles et ajoute un avertissement dans `diagnostics`.
 | VLM trop lent sans GPU | Qwen 3B demande environ 150 s pour deux images | 2.8 Go de poids/projecteur et encodage visuel couteux sur Ryzen 5 | SmolVLM-500M Q8 local: environ 383 MiB au repos, 9 s/image, faux positif tasse/couteau rejete; Qwen conserve en asynchrone | resolu pour usage interactif opt-in |
 | Build Vite Windows | esbuild refuse de lire un parent du projet | execution restreinte dans un chemin OneDrive | relancer le build dans un contexte autorise; la CI doit construire dans un workspace isole | environnement |
 | Scene 3D frontend | fond masque ou mal cadre | camera/echelle non adaptees aux viewports | cadrage responsive et verification visuelle desktop/mobile | resolu |
+| SigLIP 2 offline | `AutoProcessor` ou `SiglipTokenizer` echoue | metadata officielle incoherente entre tokenizer Gemma et ancien processor SigLIP | charger explicitement GemmaTokenizerFast et SiglipImageProcessor; test d'encodage reel sous Transformers 4.49 | resolu |
+| Florence 2 / Transformers | `additional_special_tokens` absent sous Transformers 5.2 | code Florence epingle incompatible avec une dependance non bornee | figer Transformers 4.49, ajouter einops et rediriger HF_MODULES_CACHE dans le projet | resolu |
+| GTE offline | tentative de charger `Alibaba-NLP/new-impl` sur Internet | dependance de code transitive non incluse avec les poids | epingler les deux modules a `40ced75`, checksums dans le registre et import local direct | resolu |
+| Qwen3 parseur CPU | 34 s/requete et filtres inventes | petit LLM encore lent et non fiable pour extraire des contraintes strictes | filtres frontend autoritaires, validation des faux positifs, statut echec interactif; garder comme challenger hors ligne | ouvert recherche |
 
 ## Runbook de diagnostic
 

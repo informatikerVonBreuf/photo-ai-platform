@@ -34,6 +34,28 @@ x-backend-environment: &backend-environment
   HF_HUB_DISABLE_IMPLICIT_TOKEN: "1"
   DO_NOT_TRACK: "1"
   OLLAMA_NO_CLOUD: "1"
+  # Hybrid opt-in cloud providers (see README "Fournisseurs cloud").
+  PHOTO_AI_CLOUD_PROVIDERS_ALLOWED: ${CLOUD_PROVIDERS_ALLOWED:-false}
+  PHOTO_AI_ENRICHMENT_PROVIDER: ${ENRICHMENT_PROVIDER:-none}
+  PHOTO_AI_GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash-lite}
+  PHOTO_AI_VLM_JUDGE_PROVIDER: ${VLM_JUDGE_PROVIDER:-local}
+  PHOTO_AI_GEMINI_FALLBACK_MODELS: ${GEMINI_FALLBACK_MODELS:-}
+  # The judge uses GEMINI_JUDGE_MODEL, else GEMINI_EXPERT_MODEL.
+  PHOTO_AI_GEMINI_JUDGE_MODEL: ${GEMINI_JUDGE_MODEL:-${GEMINI_EXPERT_MODEL:-gemini-2.5-flash-lite}}
+  # Multilingual caption channel + grounded answers through local Ollama.
+  PHOTO_AI_CAPTION_SEARCH_ENABLED: ${CAPTION_SEARCH_ENABLED:-false}
+  # JSON, e.g. {"lexical": 0.1}; tuned per encoder (docs/adr/0002).
+  PHOTO_AI_RRF_WEIGHTS: ${RRF_WEIGHTS:-}
+  # Container (profile "ollama") or the host's native Ollama, e.g.
+  # OLLAMA_URL=http://host.docker.internal:11434 to use all the host RAM.
+  PHOTO_AI_OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+  PHOTO_AI_CAPTION_EMBEDDING_MODEL: ${CAPTION_EMBEDDING_MODEL:-embeddinggemma:300m}
+  PHOTO_AI_CAPTION_COLLECTION: ${CAPTION_COLLECTION:-photos_caption_v1}
+  PHOTO_AI_CAPTION_SCORE_THRESHOLD: ${CAPTION_SCORE_THRESHOLD:-}
+  PHOTO_AI_ANSWER_PROVIDER: ${ANSWER_PROVIDER:-ollama}
+  PHOTO_AI_ANSWER_MODEL: ${ANSWER_MODEL:-qwen3:1.7b}
+  PHOTO_AI_VLM_JUDGE_CONCURRENCY: ${VLM_JUDGE_CONCURRENCY:-1}
+  PHOTO_AI_VLM_MAX_CONCURRENT_REQUESTS: ${VLM_MAX_CONCURRENT_REQUESTS:-1}
 
 services:
   frontend:
@@ -47,7 +69,6 @@ services:
     restart: unless-stopped
     networks:
       - app_private
-      - app_edge
 
   api:
     build:
@@ -55,11 +76,18 @@ services:
     environment:
       <<: *backend-environment
       PHOTO_AI_CORS_ORIGINS: '["http://127.0.0.1:${FRONTEND_PORT:-5173}","http://localhost:${FRONTEND_PORT:-5173}"]'
+      # Only used when VLM_JUDGE_PROVIDER=gemini and CLOUD_PROVIDERS_ALLOWED=true;
+      # GOOGLE_API_KEY is accepted as a shared fallback for both roles.
+      PHOTO_AI_GEMINI_API_KEY: ${VLM_JUDGE_GEMINI_API_KEY:-${GOOGLE_API_KEY:-}}
+      # Optional CA bundle when outbound TLS is inspected (antivirus/proxy);
+      # see scripts/build_ca_bundle.py. Empty = default public roots.
+      SSL_CERT_FILE: ${EXTRA_CA_BUNDLE:-}
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:
       - photo_storage:/data/photos
       - ./ml/model_registry.json:/config/model_registry.json:ro
+      - ./infra/certs:/certs:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -84,7 +112,7 @@ services:
     restart: unless-stopped
     networks:
       - app_private
-      - app_edge
+      - cloud_egress
 
   worker:
     build:
@@ -96,9 +124,12 @@ services:
       <<: *backend-environment
       PHOTO_AI_EMBEDDING_SERVICE_ENABLED: "true"
       PHOTO_AI_VECTOR_SEARCH_ENABLED: "true"
+      # Offline reverse geocoding (scripts/download_geonames.py, ADR 0004).
+      PHOTO_AI_GEONAMES_DIR: /data/geonames
     volumes:
       - photo_storage:/data/photos
       - ./ml/model_registry.json:/config/model_registry.json:ro
+      - ${GEONAMES_DIR:-./data/geonames}:/data/geonames:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -108,9 +139,63 @@ services:
         condition: service_started
       embedding:
         condition: service_healthy
+      ollama:
+        condition: service_healthy
+        required: false
     restart: unless-stopped
     networks:
       - app_private
+
+  # Local model server for caption embeddings and grounded answers. Models are
+  # provisioned explicitly (see README); by default the host's Ollama store is
+  # mounted read-only so nothing is downloaded twice.
+  ollama:
+    image: ollama/ollama:${OLLAMA_IMAGE_TAG:-0.40.19}
+    profiles:
+      - ollama
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "2"
+      OLLAMA_NOPRUNE: "1"
+      OLLAMA_NO_CLOUD: "1"
+    volumes:
+      - ${OLLAMA_MODELS_HOST_PATH:-ollama_models}:/root/.ollama/models${OLLAMA_MODELS_MOUNT_MODE:-}
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - app_private
+
+  # Only service allowed to reach a cloud provider. The API key is not given
+  # to any other container, and the embedding worker stays offline.
+  enricher:
+    build:
+      context: ./backend
+    profiles:
+      - cloud
+    command: ["python", "-m", "app.enrichment_worker"]
+    environment:
+      <<: *backend-environment
+      PHOTO_AI_GEMINI_API_KEY: ${GEMINI_API_KEY:-${GOOGLE_API_KEY:-}}
+      PHOTO_AI_ENRICHMENT_IMAGE_MAX_SIDE: ${ENRICHMENT_IMAGE_MAX_SIDE:-1024}
+      SSL_CERT_FILE: ${EXTRA_CA_BUNDLE:-}
+    volumes:
+      - photo_storage:/data/photos:ro
+      - ./infra/certs:/certs:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - app_private
+      - cloud_egress
 
   postgres:
     image: postgres:17.5-alpine
@@ -146,7 +231,6 @@ services:
     restart: unless-stopped
     networks:
       - app_private
-      - app_edge
 
   redis:
     image: redis:7.4.3-alpine
@@ -200,7 +284,6 @@ services:
     restart: unless-stopped
     networks:
       - app_private
-      - app_edge
 
   embedding:
     build:
@@ -278,13 +361,13 @@ services:
       - app_private
 
 networks:
-  app_edge:
-    driver: bridge
   app_private:
     driver: bridge
-    internal: true
+  cloud_egress:
+    driver: bridge
 
 volumes:
+  ollama_models:
   minio_data:
   photo_storage:
   postgres_data:

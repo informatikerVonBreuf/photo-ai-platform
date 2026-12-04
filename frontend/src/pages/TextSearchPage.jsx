@@ -12,8 +12,9 @@ import { downloadClusterImages } from "../utils/downloadClusterImages";
 import Modal from "../ui/Modal";
 import FieldError from "../ui/FieldError";
 import Dropdown from "../components/Dropdown";
-import { listLibraries, listShootings, searchImages } from "../api/client";
+import { assignPhotosToShooting, createLibrary, createShooting, deletePhoto, listLibraries, listShootings, searchImages } from "../api/client";
 import "../styles/dropdown.css";
+import QueryChips from "../components/QueryChips";
 
 export default function TextSearchPage() {
   const [libraries, setLibraries] = useState([]);
@@ -87,6 +88,7 @@ export default function TextSearchPage() {
           ...photo,
           caption:
             photo.caption ||
+            photo.aiCaption ||
             photo.original_filename ||
             "Image sans description",
           name: photo.original_filename || "Image",
@@ -112,18 +114,13 @@ export default function TextSearchPage() {
     setSelectedPhoto(null);
   }
 
-  function handleDeletePhoto(photo) {
-    console.log("Suppression de la photo:", photo);
-    
-    // TODO: Appel API pour supprimer la photo du backend
-    // await fetch(`/api/photos/${photo.id}`, { method: 'DELETE' });
-    
-    // Mettre à jour l'état local en retirant la photo des résultats
-    setResults((prevResults) => 
-      prevResults.filter((p) => p.id !== photo.id)
-    );
-    
-    console.log("Photo supprimée avec succès");
+  async function handleDeletePhoto(photo) {
+    try {
+      await deletePhoto(photo.id);
+      setResults((items) => items.filter((item) => item.id !== photo.id));
+    } catch (err) {
+      setError(err.message || "Suppression impossible");
+    }
   }
 
   function openSaveModal() {
@@ -145,7 +142,7 @@ export default function TextSearchPage() {
     setShootingError("");
   }
 
-  function handleSaveShooting() {
+  async function handleSaveShooting() {
     if (albumMode === "select" && !saveAlbumId) {
       setAlbumError("Choisis un album.");
       return;
@@ -158,9 +155,17 @@ export default function TextSearchPage() {
       setShootingError("Le nom du shooting est obligatoire.");
       return;
     }
-    setAlbumError("");
-    setShootingError("");
-    closeSaveModal();
+    setAlbumError(""); setShootingError("");
+    try {
+      let targetLibraryId = saveAlbumId;
+      if (albumMode === "create") {
+        const library = await createLibrary({ name: newAlbumName.trim(), description: newAlbumDesc.trim() });
+        targetLibraryId = library.id;
+      }
+      const shooting = await createShooting({ name: shootingName.trim(), description: shootingDesc.trim(), library_id: targetLibraryId });
+      await assignPhotosToShooting(results.map((photo) => photo.id), shooting.id);
+      setShootings((items) => [shooting, ...items]); closeSaveModal();
+    } catch (err) { setShootingError(err.message || "Enregistrement impossible"); }
   }
 
   async function handleDownloadResults() {
@@ -169,9 +174,10 @@ export default function TextSearchPage() {
   }
 
   const vlmMode = searchMeta?.vlm_rerank?.mode;
+  const vlmLabel = searchMeta?.vlm_rerank?.provider === "gemini" ? "Gemini" : "VLM";
   const vlmSummary =
     vlmMode === "verified"
-      ? `VLM : ${searchMeta.vlm_rerank.accepted}/${searchMeta.vlm_rerank.reviewed} retenues`
+      ? `${vlmLabel} : ${searchMeta.vlm_rerank.accepted}/${searchMeta.vlm_rerank.reviewed} retenues`
       : vlmMode === "skipped_by_user"
         ? "VLM désactivé"
         : ["server_disabled", "unavailable", "disabled"].includes(vlmMode)
@@ -295,6 +301,7 @@ export default function TextSearchPage() {
               <div className="cardSub">
                 {resultSummary}
               </div>
+              <QueryChips understanding={searchMeta?.query_understanding} />
             </div>
             <button className="btn" disabled={!results.length} onClick={handleDownloadResults}>
               Télécharger
@@ -359,10 +366,7 @@ export default function TextSearchPage() {
 
       {/* Rating en bas */}
       <div className="fullRow">
-        <RatingStars 
-          featureName="Recherche texte"
-          onRate={(v) => console.log("rate text search", v)} 
-        />
+        <RatingStars featureName="Recherche texte" />
       </div>
 
       {/* Modal de détails photo */}
@@ -427,7 +431,7 @@ export default function TextSearchPage() {
               <input
                 value={newAlbumName}
                 onChange={(e) => setNewAlbumName(e.target.value)}
-                placeholder="Nom de l’album"
+                placeholder="Nom de l'album"
               />
               <FieldError message={albumError} />
             </div>
@@ -436,7 +440,7 @@ export default function TextSearchPage() {
               <input
                 value={newAlbumDesc}
                 onChange={(e) => setNewAlbumDesc(e.target.value)}
-                placeholder="Description de l’album"
+                placeholder="Description de l'album"
               />
             </div>
           </>
